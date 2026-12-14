@@ -43,7 +43,33 @@ function survey(area:Kit) {
     const {collider,level}=water
     const c=collider.translation(),h=collider.halfExtents()!
     const label=`${area.id} pool ${point(c.x,c.z)}`
+    const out=()=>!friend.swimming && friend.p.y-MOVE.half>level-.15
+    function press(dx:number,dz:number) {
+      friend.input.x=dx*.8
+      friend.input.z=dz*.8
+      // Keep pressing through the shallows and any airborne part of a haul-out.
+      let against=''
+      for(let i=0;i<7/STEP;i++) {
+        tick(1)
+        const d=friend.deterrent
+        if(d && d.push.x*dx+d.push.z*dz<0) against=d.id
+        if(friend.grounded && friend.p.y-MOVE.half>level) break
+      }
+      friend.input.x=friend.input.z=0
+      tick(30)
+      return against
+    }
     if(water.current) {
+      if(area.id==='1a' && c.z===-81) {
+        for(const dz of [1,-1]) {
+          time=0
+          friend.place(new T.Vector3(8.5,level+.1,-81),0)
+          tick(10)
+          press(0,dz)
+          console.log(`${label} stream ${dz>0?'south':'north'} (current): ${out()?'out':'stuck'} at ${point(friend.p.x,friend.p.z)}`)
+        }
+        continue
+      }
       console.log(label+' skipped (current)')
       continue
     }
@@ -52,7 +78,6 @@ function survey(area:Kit) {
       const hit=physics.ray(new T.Vector3(x+.001,level+1.4,z+.001),down,12,Group.world)
       return hit?1.4-hit.timeOfImpact:NaN
     }
-    const out=()=>!friend.swimming && friend.p.y-MOVE.half>level-.15
     const stuck:string[]=[]
     let total=0
     for(const [dx,dz] of [[0,-1],[0,1],[-1,0],[1,0]]) {
@@ -74,18 +99,7 @@ function survey(area:Kit) {
         tick(30)
         if(!friend.swimming) continue
         total++
-        friend.input.x=dx*.8
-        friend.input.z=dz*.8
-        // Keep pressing through the shallows and any airborne part of a haul-out.
-        let against=''
-        for(let i=0;i<7/STEP;i++) {
-          tick(1)
-          const d=friend.deterrent
-          if(d && d.push.x*dx+d.push.z*dz<0) against=d.id
-          if(friend.grounded && friend.p.y-MOVE.half>level) break
-        }
-        friend.input.x=friend.input.z=0
-        tick(30)
+        const against=press(dx,dz)
         if(out()) continue
         const p=friend.p
         // A low sample outside the pool can lie behind a much taller wall.

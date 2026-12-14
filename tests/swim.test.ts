@@ -59,6 +59,42 @@ describe('Getting out of the water',()=>{
     return downhill?start(3,.5+MOVE.half):start(-1.35/grade,.11)
   }
 
+  function channel(from:'shallow'|'deep') {
+    kit=new Kit()
+    // A shallow strip from x = −2 to 0, then a 0.95 m rise over 0.8 m.
+    kit.terrain(x=>x<0?T.MathUtils.clamp(x+1.6,-2,-.4):Math.min(.55,-.4+x*.95/.8),
+      {width:20,depth:10,cols:100,rows:20})
+    kit.pool(-5,0,10,10,0)
+    return from==='deep'?start(-4,.11):start(-1,MOVE.half-.4)
+  }
+
+  it('hauls a blocked wader onto a steep 0.55 m bank within two seconds',()=>{
+    const {friend,tick}=channel('shallow')
+    expect(friend.swimming).toBe(false)
+    expect(friend.grounded).toBe(true)
+    friend.input.x=.8
+    tick(2/STEP)
+    expect(friend.swimming).toBe(false)
+    expect(friend.grounded).toBe(true)
+    expect(friend.p.y-MOVE.half).toBeCloseTo(.55,1)
+  })
+
+  it('changes swimming at most twice pressing toward a steep bank from deep water',()=>{
+    const {friend,tick}=channel('deep')
+    expect(friend.swimming).toBe(true)
+    friend.input.x=.8
+    let changes=0
+    for(let i=0;i<3/STEP;i++) {
+      const wasWet=friend.swimming
+      tick(1)
+      if(friend.swimming!==wasWet) changes++
+    }
+    expect(changes).toBeLessThanOrEqual(2)
+    expect(friend.swimming).toBe(false)
+    expect(friend.grounded).toBe(true)
+    expect(friend.p.y-MOVE.half).toBeCloseTo(.55,1)
+  })
+
   for(const degrees of [12,25]) it(`walks out up a ${degrees}° beach within four seconds`,()=>{
     const {friend,tick}=beach(degrees)
     expect(friend.swimming).toBe(true)

@@ -49,7 +49,7 @@ export class Character {
   private peak=0
   /** Seconds left of a hop out of the water, while the water lets go of you. */
   private leap=0
-  /** How long a swimmer has been pushing into a bank they can climb. */
+  /** How long a swimmer or blocked wader has been pushing into a reachable bank. */
   private reach=0
   private lastSpeed=0
   private footsteps=0
@@ -155,13 +155,17 @@ export class Character {
    * Getting out of the water. A swimmer floats with their feet half a metre under the surface,
    * too low to step onto any bank, so pushing into a bank at most a metre above the water for a
    * moment hauls them up onto it, and jump does the same (or a small hop in open water).
-   * Returns the upward speed to leave with, or 0 to keep swimming.
+   * Waders only haul out when they can't walk up. Returns the upward speed, or 0.
    */
   private climbOut(dx:number,dz:number,pressed:boolean) {
-    const water=this.pool!,p=this.p,speed=Math.hypot(dx,dz)
+    const water=this.pool!,p=this.p,v=this.v,speed=Math.hypot(dx,dz)
     const feet=p.y-MOVE.half
     let top:number|undefined
-    if(speed>.6) {
+    // Check the speed left by the last physics step, before steering into the bank again.
+    // Starting uphill from rest can also be slow while the wader gains speed.
+    const walkingUp=this.grounded && v.y>.05 && this.acceleration>0
+    const blocked=Math.hypot(v.x,v.z)<.4*speed && !walkingUp
+    if(speed>.6 && (this.swimming || blocked)) {
       this.dir.set(dx,0,dz).normalize()
       const from=this.probe.copy(p).addScaledVector(this.dir,MOVE.radius+.42)
       from.y=water.level+1.35
@@ -189,6 +193,7 @@ export class Character {
     this.emoteTime-=STEP
     this.landing*=.89
     if(this.doll) {
+      this.reach=0
       if(this.doll.tick()) this.recover()
       return
     }
@@ -207,6 +212,7 @@ export class Character {
     }
     this.dark=!!this.deterrent?.dark
     if(this.heldBy || this.hanging) {
+      this.reach=0
       this.peak=p.y
       if(this.hanging) this.body.setLinvel(zero,true)
       anim.update(this,t)
@@ -216,21 +222,21 @@ export class Character {
     this.probe.copy(p).y-=MOVE.half-.32
     const hit=physics.cast(this.probe,down,foot,.123,solid,this.body)
     const ground=hit && hit.normal1.y>=MOVE.slopeCos ? hit : undefined
-    // The cast's world-space contact stays on the bed as a swimmer bobs above it.
-    const bed=ground?.witness1.y??-Infinity
+    // Even a face too steep to stand on tells us how deep the water is.
+    const bed=hit?.witness1.y??-Infinity
     this.swimming=false
     this.pool=undefined
     if(this.leap>0) {
       this.leap-=STEP
       if(this.leap<=0) collider.setFrictionCombineRule(R.CoefficientCombineRule.Average)
     } else for(const water of this.area.water) {
-      // A swimmer needs slightly shallower water to stand than a walker needs to keep wading.
-      if(p.y<water.level+.31 && bed<water.level-(wasWet ? .5 : .55) &&
-        physics.world.intersectionPair(collider,water.collider)) {
-        this.swimming=true
+      if(p.y<water.level+.31 && physics.world.intersectionPair(collider,water.collider)) {
         this.pool=water
+        // A swimmer needs slightly shallower water to stand than a walker needs to keep wading.
+        this.swimming=bed<water.level-(wasWet ? .5 : .55)
       }
     }
+    if(!this.pool || this.swimming!==wasWet) this.reach=0
     if(this.swimming&&!wasWet) sound.sfxAt('splash',p)
     this.grounded=!this.swimming && !!ground && v.y<1.35
     if (this.grounded && !old) {
@@ -262,13 +268,13 @@ export class Character {
       this.yaw+=this.turn*.245
       if(this.grounded) this.stepUp(dx,dz)
     }
+    const climb=this.pool?this.climbOut(dx,dz,this.swimming && input.pressed):0
     // On a moving platform (a raft, a lift) steer relative to it, so standing still rides along.
     const base=this.grounded?ground?.collider.parent():undefined
     const carry=base?.isKinematic()?base.linvel():undefined
     const cx=carry?.x??0,cz=carry?.z??0
     v.x=steer(v.x-cx,dx,this.grounded||this.swimming)+cx
     v.z=steer(v.z-cz,dz,this.grounded||this.swimming)+cz
-    const climb=this.swimming?this.climbOut(dx,dz,input.pressed):0
     if(climb) {
       // Haul out onto the bank (or a little hop when there is none).
       v.y=climb
@@ -278,6 +284,7 @@ export class Character {
         v.z=dz*k
       }
       this.swimming=false
+      this.grounded=false
       this.leap=.4
       this.reach=0
       // Slide up the bank's face instead of sticking to it while pressing forward.

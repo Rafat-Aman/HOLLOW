@@ -115,15 +115,18 @@ A dynamic Rapier capsule with locked rotations (radius `MOVE.radius` 0.3, half h
 | `bounce` | 12.8 m/s | Mushroom bounce speed |
 
 Ground is found with a ball shape cast under the capsule. Water sensors make a friend
-swim when the cast finds no walkable bed within wading depth. Swimmers bob at the
+swim when the cast finds no contact within wading depth. Even a steep face counts
+for depth, but only a walkable surface supports standing. Swimmers bob at the
 surface and cannot drown. They stand up in water up to 0.50 m deep. A friend walking
 into water keeps wading until it gets deeper than 0.55 m. The gap prevents switching
 back and forth as the swimmer bobs. Wading uses normal ground movement, including
 slopes and steps. Pool currents push only swimmers.
 
 Pressing toward a steep bank for 0.12 s hauls a swimmer out if the top is more than a step
-above their feet and at most 1 m above the water. Jump hauls them out immediately or gives
-them a small hop in open water. Higher walls keep them in.
+above their feet and at most 1 m above the water. Jump hauls swimmers out immediately or
+gives them a small hop in open water. Waders can haul out onto the same banks if they
+keep pressing for 0.12 s while moving at less than 40% of their intended horizontal
+speed. Higher walls keep them in.
 
 Crouching shrinks the capsule (a 1.06 m ceiling
 fits). Letting go of crouch under a lower ceiling keeps the friend crawling until a sweep above
