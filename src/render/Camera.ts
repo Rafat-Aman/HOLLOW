@@ -21,6 +21,8 @@ export class Camera {
   yaw=0
   pitch=.245
   photo=false
+  /** Swing the view toward sideways movement (touch players have one thumb for walking). */
+  autoTurn=false
   private quake=0
   private quakeLength=1
   private quakeStrength=0
@@ -69,6 +71,9 @@ export class Camera {
       if(this.idle>CAMERA.delay && c.input.z*Math.cos(this.yaw)-c.input.x*Math.sin(this.yaw)<-.15 && !this.photo) {
         this.yaw+=angleDelta(Math.PI-c.yaw,this.yaw)*(1-Math.exp(-dt*2.2))
         this.pitch+=(.22-this.pitch)*(1-Math.exp(-dt*1.4))
+      } else if(this.autoTurn && this.idle>.35 && !this.photo) {
+        const side=c.input.x*Math.cos(this.yaw)+c.input.z*Math.sin(this.yaw)
+        this.yaw+=side*CAMERA.turn*dt
       }
       const sin=Math.sin(this.yaw),cos=Math.cos(this.yaw)
       const crouch=c.input.crouch

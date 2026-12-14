@@ -64,6 +64,50 @@ export class HUD {
   constructor(input:LocalInput,pause:()=>void) {
     const icon=icons()
     this.touch.hidden=!this.isTouch
+    const stick=element(this.touch,'div','stick'), knob=element(stick,'div','knob')
+    // Every finger is tracked on its own, so walking, looking and pressing buttons all work at once.
+    // A finger that presses an action button can also drag to turn the camera (like aiming in shooters).
+    type Finger={kind:'move'|'look'|'pad'|'button',x:number,y:number,ox:number,oy:number,name?:string,drag:boolean}
+    const fingers=new Map<number,Finger>()
+    let moving=-1
+    const end=(e:PointerEvent)=>{
+      const f=fingers.get(e.pointerId)
+      if(!f) return
+      fingers.delete(e.pointerId)
+      if(f.kind==='move') {
+        moving=-1
+        input.stick(0,0)
+        knob.style.transform=''
+        stick.classList.remove('active')
+      }
+      if(f.name) input.release(f.name)
+    }
+    const drag=(e:PointerEvent)=>{
+      const f=fingers.get(e.pointerId)
+      if(!f) return
+      if(f.kind==='move') {
+        const r=stick.getBoundingClientRect().width*.42
+        const dx=(e.clientX-f.ox)/r,dz=(e.clientY-f.oy)/r
+        const scale=Math.max(1,Math.hypot(dx,dz))
+        knob.style.transform='translate('+dx/scale*98+'%,'+dz/scale*98+'%)'
+        input.stick(dx/scale,dz/scale)
+        return
+      }
+      if(f.kind==='button') return
+      if(!f.drag && Math.hypot(e.clientX-f.ox,e.clientY-f.oy)<(f.kind==='pad'?14:2)) return
+      f.drag=true
+      input.look(e.clientX-f.x,e.clientY-f.y,true)
+      f.x=e.clientX
+      f.y=e.clientY
+    }
+    const track=(el:HTMLElement,e:PointerEvent,f:Finger)=>{
+      el.setPointerCapture(e.pointerId)
+      fingers.set(e.pointerId,f)
+    }
+    const listen=(el:HTMLElement)=>{
+      el.onpointermove=drag
+      el.onpointerup=el.onpointercancel=el.onlostpointercapture=end
+    }
     const pad=(name:string,parent=this.touch)=>{
       const b=element(parent,'button','pad '+name)
       b.setAttribute('aria-label',name)
@@ -71,15 +115,17 @@ export class HUD {
       this.pads.set(name,b)
       b.onpointerdown=e=>{
         e.stopPropagation()
-        b.setPointerCapture(e.pointerId)
+        const at={x:e.clientX,y:e.clientY,ox:e.clientX,oy:e.clientY,drag:false}
         if(name==='pause') pause()
         else if(name==='emote') this.wheel.hidden=!this.wheel.hidden
         else {
           input.press(name)
+          // Only the main action buttons steer the camera when dragged.
+          track(b,e,{...at,kind:parent===this.touch?'pad':'button',name})
           if(parent===this.wheel) this.wheel.hidden=true
         }
       }
-      b.onlostpointercapture=()=>input.release(name)
+      listen(b)
       return b
     }
     pad('pause',this.el)
@@ -91,50 +137,21 @@ export class HUD {
       b.style.top=(215-170*Math.cos(angle))+'px'
       element(b,'span','',name==='high-five'?'High five':name)
     })
-    const stick=element(this.touch,'div','stick'), knob=element(stick,'div','knob')
-    let move=-1,look=-1,x=0,y=0,lx=0,ly=0
     this.touch.onpointerdown=e=>{
       if(e.pointerType==='mouse') return
-      this.touch.setPointerCapture(e.pointerId)
       this.wheel.hidden=true
-      if(e.clientX<innerWidth/3 && move===-1) {
-        move=e.pointerId
-        x=e.clientX
-        y=e.clientY
-        stick.style.left=100*x/innerWidth+'%'
-        stick.style.top=100*y/innerHeight+'%'
+      const at={x:e.clientX,y:e.clientY,ox:e.clientX,oy:e.clientY,drag:false}
+      if(e.clientX<innerWidth*.4 && moving===-1) {
+        moving=e.pointerId
+        stick.style.left=100*e.clientX/innerWidth+'%'
+        stick.style.top=100*e.clientY/innerHeight+'%'
         stick.classList.add('active')
-      } else if(look===-1) {
-        look=e.pointerId
-        lx=e.clientX
-        ly=e.clientY
-      }
+        track(this.touch,e,{...at,kind:'move'})
+      } else track(this.touch,e,{...at,kind:'look'})
     }
-    this.touch.onpointermove=e=>{
-      if(e.pointerId===move) {
-        const r=stick.getBoundingClientRect().width*.42
-        const dx=(e.clientX-x)/r,dz=(e.clientY-y)/r
-        const scale=Math.max(1,Math.hypot(dx,dz))
-        knob.style.transform='translate('+dx/scale*98+'%,'+dz/scale*98+'%)'
-        input.stick(dx/scale,dz/scale)
-      }
-      if(e.pointerId===look) {
-        input.look(e.clientX-lx,e.clientY-ly,true)
-        lx=e.clientX
-        ly=e.clientY
-      }
-    }
-    this.touch.onlostpointercapture=e=>{
-      if(e.pointerId===move) {
-        input.stick(0,0)
-        move=-1
-        knob.style.transform=''
-        stick.classList.remove('active')
-      }
-      if(e.pointerId===look) look=-1
-    }
-    this.hint.textContent=this.isTouch?'Left thumb moves · Drag right to look\nHold Grab to lift · Tap ☺ for tricks':
-      'WASD move   ·   Click to look   ·   Space jump\nHold F grab   ·   Click throw   ·   E interact\nG flop   ·   H shout   ·   C crouch   ·   Shift walk\n1–6 emotes   ·   Q photo   ·   Esc pause'
+    listen(this.touch)
+    this.hint.textContent=this.isTouch?'Left thumb walks · Right thumb looks\nDrag a button to look while using it · Tap ☺ for tricks':
+      'WASD move   ·   Mouse or arrows look   ·   Space jump\nHold F grab   ·   Click throw   ·   E interact\nG flop   ·   H shout   ·   C crouch   ·   Shift walk\n1–6 emotes   ·   Q photo   ·   Esc pause'
     if(!save.seenControls) {save.seenControls=true;persist()}
   }
   say(id:number,text:string,seconds=2.3) {

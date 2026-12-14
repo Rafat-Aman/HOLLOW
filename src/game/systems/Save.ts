@@ -7,7 +7,7 @@ export function defaults() {
     seenControls: false,
     chapter: 1,
     area: '',
-    settings: { quality: 'Medium' as 'Low' | 'Medium' | 'High', sensitivity: 1, invertY: false, music: .65, sfx: .8, controlSize: 1, haptics: true, nickname: 'Mira', serverURL: 'ws://localhost:8787' },
+    settings: { quality: 'Medium' as 'Low' | 'Medium' | 'High', sensitivity: 1, invertY: false, music: .65, sfx: .8, controlSize: 1, haptics: true, autoCamera: true, nickname: 'Mira', serverURL: 'ws://localhost:8787' },
   }
 }
 type Save = ReturnType<typeof defaults>
@@ -43,6 +43,7 @@ export function readSave(raw: string | null): Save {
       if (Number.isFinite(s.sensitivity)) target.sensitivity = Math.max(.25, Math.min(3, s.sensitivity))
       target.invertY = s.invertY === true
       if (typeof s.haptics === 'boolean') target.haptics = s.haptics
+      if (typeof s.autoCamera === 'boolean') target.autoCamera = s.autoCamera
       if (typeof s.nickname === 'string' && s.nickname.trim()) target.nickname = s.nickname.trim().slice(0, 20)
       if (typeof s.serverURL === 'string') target.serverURL = s.serverURL.slice(0, 256)
     }

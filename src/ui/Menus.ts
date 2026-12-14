@@ -117,13 +117,14 @@ export class Menus {
     slider('Sound effects','sfx',0,1)
     slider('Look sensitivity','sensitivity',.25,3)
     slider('Control size','controlSize',.7,1.4)
-    const toggle = (label: string, key: 'invertY' | 'haptics') => {
+    const toggle = (label: string, key: 'invertY' | 'haptics' | 'autoCamera') => {
       const input = element(row(label),'input')
       input.type = 'checkbox'
       input.checked = s[key]
       input.onchange = () => { s[key] = input.checked }
     }
     toggle('Invert look up/down','invertY')
+    toggle('Camera follows when walking','autoCamera')
     toggle('Vibration','haptics')
     const name = element(row('Nickname'),'input')
     name.value = s.nickname

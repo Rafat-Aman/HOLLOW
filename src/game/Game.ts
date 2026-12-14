@@ -56,6 +56,7 @@ export class Game {
   private walks=new Map<number,{to:T.Vector3,until:number,done:()=>void}>()
   private frameTime=performance.now()
   private tmp=new T.Vector3()
+  private zone=''
   constructor(readonly renderer:Renderer,pause:()=>void,debug:boolean,readonly start:Start,
     private finish:(chapter:number)=>void) {
     this.local=new LocalInput(this.camera,pause)
@@ -94,6 +95,8 @@ export class Game {
     this.refreshRocks()
     sound.loop('music',area.music)
     sound.loop('ambient',area.ambient)
+    this.zone=''
+    this.enterZone()
     const chapter=chapterInfo(area.chapter)
     if(this.start.story && chapter) {
       save.chapter=chapter.number
@@ -120,6 +123,21 @@ export class Game {
     this.camera.photo=false
     this.camera.follow()
     this.area.dispose()
+  }
+  /** Track which part of a continuous world the leader is in: what is drawn, heard and saved. */
+  private enterZone() {
+    const id=this.area.zoneAt(this.party[0].p)
+    if(id===this.zone) return
+    this.zone=id
+    const zone=this.area.enterZone(id)
+    if(!zone) return
+    if(zone.music!==undefined) sound.loop('music',zone.music)
+    if(zone.ambient) sound.loop('ambient',zone.ambient)
+    const order=this.area.stages
+    if(this.start.story && zone.stage && order.indexOf(zone.stage)>order.indexOf(save.area)) {
+      save.area=zone.stage
+      persist()
+    }
   }
   /** Fade to the next area, or with no id finish the chapter. */
   async gotoArea(id?:string) {
@@ -374,6 +392,7 @@ export class Game {
   }
   private tick() {
     this.time+=STEP
+    this.camera.autoTurn=save.settings.autoCamera && navigator.maxTouchPoints>0
     this.local.sample()
     const leader=this.party[0]
     if(this.locked) {
@@ -391,6 +410,7 @@ export class Game {
     if(!this.changing) {
       this.social(leader)
       this.triggers()
+      this.enterZone()
     }
     bumps(this.party)
     for(const c of this.party) {

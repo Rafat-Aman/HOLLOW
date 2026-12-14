@@ -17,7 +17,7 @@ Stack: TypeScript, three.js 0.187 (rendering), Rapier 0.21 `rapier3d-compat`
 | `src/characters/` | `Rig` (procedural chibi model), `Face` (expression atlas), `Animator` (springs, procedural animation), `movement.ts` (steering and jump maths), `Character` (controller) |
 | `src/controllers/` | `Intent` (what a friend wants to do this tick), `LocalInput` (keyboard, mouse, touch), `BotController` (breadcrumb follower) |
 | `src/social/` | `Grab.ts` (grab, carry, throw, hang, bump knockdowns), `Emotes.ts` |
-| `src/world/` | `Kit` (area builder), `Trailhead` (the playground area) |
+| `src/world/` | `Kit` (area builder: terrain patches, crags, cave tubes, zones), `Trailhead` (outdoors and the playground), `noise.ts` (value noise, fbm, terraces) |
 | `src/game/` | `Game` (one running area: party, bots, social rules, photo mode), `PhotoAlbum`, `systems/` (`Audio`, `Save`, `Script`) |
 | `src/ui/` | `dom.ts` helpers, `Menus` (title, pause, settings, credits, album), `HUD` (touch controls, bubbles, prompts, emote wheel), `style.css` |
 | `src/assets/manifest.ts` | Every image and audio key with its path |
@@ -32,7 +32,9 @@ work, and errors are caught and logged, so one bad frame cannot freeze the game.
 `Game.tick()` order:
 1. `LocalInput.sample()` turns held keys and the stick into a camera-relative move vector.
 2. The leader's position goes into the bots' `Trail`; each `BotController.update()` fills its friend's `Intent`.
-3. `social()` handles the leader's emotes, shout, photo mode, the boost spot and the dark-zone line.
+3. `social()` handles the leader's emotes, shout, photo mode, the boost spot and the dark-zone line;
+   `triggers()` runs trigger volumes and falls; `enterZone()` notices when the leader crosses into
+   another zone of a continuous world.
 4. `bumps()` knocks over friends hit by sprinting friends or flying props.
 5. For each friend: `grab()` then `Character.tick()`, then edge-triggered input is cleared.
 6. High-five matching, effect timers, then `physics.step()`.
@@ -57,9 +59,10 @@ member `Vector3`s.
   returns an updater that drops a soft shadow disc onto the ground with a ray.
 - Fog is `FogExp2`; areas drive colour and density for mood (see `Trailhead.draw`).
 - Budgets (mid-range phone, Medium): ≤ 150 draw calls, ≤ 150k triangles, 4 friend
-  spotlights plus ≤ 4 point lights, textures ≤ 1024 px. Use `InstancedMesh` for
-  repeated scenery and merge static rock geometry (`Kit.rocks` is merged in `finish()`).
-  The Trailhead measures about 80–115 calls and 70–95k triangles.
+  spotlights plus 4 shared point lights, textures ≤ 1024 px. Use `InstancedMesh` for
+  repeated scenery; static rock (crags, walls, tubes, pillars) is merged into one faceted
+  mesh per zone in `finish()`. Only the current zone and its neighbours are drawn.
+  Chapter 1 measures about 50–140 calls and 65–150k triangles depending on the zone.
 - `?debug=1` shows fps, draw calls, triangles and active bodies; F1 toggles collider wireframes.
   In debug mode `window.hollow` is the running `Game`.
 
@@ -176,7 +179,11 @@ toward the camera swings it back behind the leader. Landings from big falls kick
 
 ## Controls
 
-Touch: left third of the screen spawns a floating stick; drag anywhere else to look.
+Touch: each finger is tracked on its own, so walking, looking and buttons all work at once.
+A touch on the left 40% spawns a floating stick; a touch anywhere else looks; dragging a
+held action button (Jump, Grab, Throw…) also turns the camera, like aiming while firing.
+With "Camera follows when walking" on (default, touch only), walking sideways swings the
+view round gently, so one thumb can steer.
 Buttons: Jump, Grab (hold), Throw (shown while holding), Interact (shown when there is
 something to do), Photo, Crouch (toggle), Emote (opens the wheel: wave, point, high five,
 dance, shout, flop, sit, headlamp), Pause. Icons come from `ui/icons3d.png`, then
@@ -184,23 +191,36 @@ dance, shout, flop, sit, headlamp), Pause. Icons come from `ui/icons3d.png`, the
 
 Desktop: WASD move, mouse look (click to lock the pointer), Space jump, Shift walk,
 C crouch, F or right mouse grab, left mouse throw, E interact, G flop, H shout,
-1–6 emotes, Q photo, Esc pause.
+1–6 emotes, Q photo, Esc pause. Arrow keys also look (handy on an emulator).
 
 ## Building an area (`Kit`)
 
-Every area is a `Kit` subclass (or a configured `Kit`, like `caveMouth()`), registered by
-id in `src/chapters/index.ts`. `Game` builds areas from that registry, so nothing in
-`Game`, `Character` or `Grab` knows about a particular area. See `docs/LEVELS.md` for the
-step-by-step format and `src/chapters/ch1.ts` for three complete examples.
+Every area is a `Kit` subclass, registered by id in `src/chapters/index.ts`. `Game` builds
+areas from that registry, so nothing in `Game`, `Character` or `Grab` knows about a
+particular area. A chapter is **one continuous world** (`Chapter1` in `src/chapters/ch1.ts`):
+its registry ids (`1a`, `1b`, `1c`) are *stages* it can be started from. See
+`docs/LEVELS.md` for the step-by-step format.
+
+Coordinates: `at(x, y, z)` moves the builder origin, so a part of the world (a grotto, a
+chamber) can be written in its own local coordinates; every builder below and `heightAt`
+respect it, and `world(x, y, z)` converts a local point (do it at build time, not inside a
+script). Script commands (`gather`, `pan`, `checkpoint`, `debris`) take world coordinates.
+
+Zones: `zone(id)` makes the following meshes part of zone `id`; `zones` lists each zone's
+`near` neighbours, `music`, `ambient` and save `stage`; override `zoneAt(p)`. Entering a
+zone shows it and its neighbours, switches sound, and saves the furthest stage reached.
 
 | Builder | Makes |
 | --- | --- |
-| `terrain(fn, {width, depth, cols, rows, base, blend, paint})` | Heightfield from any height function; `paint` tints vertices and returns the base/blend tile weight. UVs slide up steep slopes so cliffs are not smeared |
+| `terrain(fn, {x, z, width, depth, cols, rows, base, blend, paint})` | A heightfield patch centred on (x, z) sampling a world height function; a chapter uses several patches of one function (they meet without seams). `paint` tints vertices and returns the base/blend tile weight. UVs slide up steep slopes |
 | `heightAt(x, z)` | The terrain height, for placing things |
-| `wall(x, y, z, w, h, d, visible?, angle?)` | Static box collider; visible ones merge into one rock mesh |
-| `block(x, y, z, w, h, d, material?)` | A separate static block (for things scripts hide or decorate) |
-| `bounds(points)` | 40 m invisible walls around a polygon: the last line of the play space |
-| `ledge(x, y, z, w, d)` | A block whose +z top edge can be grabbed (hang, mantle) |
+| `crag(x, y, z, w, h, d, {rough, round, strata, flatTop, angle})` | A weathered rock mass (rounded, noise-displaced, layered) with a matching triangle-mesh collider: cliffs, shoulders, cave lumps |
+| `tube(path, {rough, strata, cap, drips, shade})` | A cave passage along `[x, z, floor, halfWidth, height]` points: rough walls and ceiling, flaring into rooms, optional end wall and stalactites, collider included. Split per zone automatically |
+| `pillar(x, z, radius, height)` | A waisted rock column with a collider |
+| `wall(x, y, z, w, h, d, visible?, angle?)` | Exact box collider (crawl gaps, ledges) with a lightly rough rock look |
+| `block(x, y, z, w, h, d, material?)` | A separate block scripts can hide; rough rock, or a plain box with `material` (made things: the smooth wall, cut stone) |
+| `bounds(points, open?)` | 40 m invisible walls along a polygon or polyline: the last line of the play space |
+| `ledge(x, y, z, w, d)` | A rock shelf whose +z top edge can be grabbed (hang, mantle) |
 | `boost(x, z, dir?)` | Gold throw ring: Interact and a bot throws the leader along `dir` |
 | `pool(x, z, w, d, level, current?, color?)` | Water surface and swim sensor; a current pushes swimmers |
 | `deterrent(id, center, half, push, line?, dark?)` | Soft push volume with a friend's line; `dark` also darkens headlamps |
@@ -209,7 +229,9 @@ step-by-step format and `src/chapters/ch1.ts` for three complete examples.
 | `name(id, colliders, meshes, hidden?)` | Named group that scripts `spawn` (show) and `remove` (hide) |
 | `prop(kind, x, z, y?)`, `debris(x, z, w, d, count)` | Grabbable props; falling rocks |
 | `bridge(x, z0, z1, y)` | Jointed wobbly plank bridge |
-| `instances`, `boulder`, `plants`, `decal`, `glow`, `cave` | Instanced scenery, plant billboards, wall pictures (frames of a sheet), point lights (max 4), cave mood |
+| `instances`, `boulder`, `stone`, `ball`, `plants`, `decal` | Instanced scenery, faceted boulders (one with a collider), ball colliders, plant billboards, wall pictures (frames of a sheet) |
+| `glow(x, y, z, color, intensity, distance)` | A glow halo; the four nearest the player get the four real point lights, so place as many as you like |
+| `cave(fog, density, fill)` | Mood for a single-zone underground area (a chapter world drives mood from the player's depth instead, see `Trailhead.mood`) |
 
 Area fields: `id`, `title`, `chapter`, `music`, `ambient`, `spawn` (up to 4 points, leader
 first), `spawnYaw`, `checkpoint`, `killY` (fall below → fade and respawn), `enter` script,
@@ -228,7 +250,8 @@ whose commands (`bubble`, `hint`, `playMusic`, `sfx`, `shot`, `pan`, `follow`, `
 `face`, `ragdoll`, and the rest listed in `Commands`) come from `WorldEvents`.
 `bubble`, `caption` and `wait` resolve after their duration in game time (they pause with
 the game); `lock` takes control from the player; `walkTo`/`gather` drive any friend;
-`gotoArea(id)` fades to another area and `gotoArea()` ends the chapter.
+`gotoArea()` ends the chapter (`gotoArea(id)` still fades to a stage or another area, but
+inside a chapter friends just walk).
 `WorldEvents.subscribe` sees every command before it runs; multiplayer will replicate
 through it. Each area gets fresh events; the old ones close when the area unloads.
 
@@ -243,11 +266,11 @@ follows the camera. Audio unlocks on the first tap or key press.
 ## Saves
 
 `localStorage` key `hollow.save.v1`: unlocked chapters, collectibles, photo spots,
-`seenControls`, settings (quality, sensitivity, invert Y, music, SFX, control size,
-haptics, nickname, server URL). `readSave` repairs damaged or partial saves.
+`seenControls`, current `chapter` and furthest stage (`area`), settings (quality,
+sensitivity, invert Y, music, SFX, control size, haptics, camera follow, nickname, server URL). `readSave` repairs damaged or partial saves.
 
 ## Tests
 
 `npm test` (Vitest, no WebGL): save repair, manifest, script ordering, steering,
 jump/coyote/buffer, breadcrumbs and catch-up, ragdoll recovery timing, high-five
-matching, input mapping. `npm run typecheck` and `npm run build` must pass too.
+matching, input mapping, noise, Chapter 1 ground seams and slopes, rock shape bounds. `npm run typecheck` and `npm run build` must pass too.

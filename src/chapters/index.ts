@@ -1,6 +1,6 @@
 import type { Kit } from '../world/Kit'
 import { Trailhead } from '../world/Trailhead'
-import { caveMouth, SmoothWall, StreamGrotto } from './ch1'
+import { Chapter1 } from './ch1'
 
 export const chapterTitles = ['Just a weekend trip','The descent','The world beneath','The hidden civilization',
   'Strangers in the streets','The forbidden temple','The final ascent']
@@ -25,10 +25,13 @@ function playground() {
   area.enter = async c => { await c.bubble(1,'Last one across gets the wet socks!') }
   return area
 }
-/** Every area by id. Story areas set their own chapter, music and scripts. */
+/**
+ * Every place a session can start, by id. A chapter is one continuous world; its ids are the
+ * stages a save can continue from (the chapter's first id starts it from the beginning).
+ */
 export const areas: Record<string, () => Kit> = {
   trailhead: playground,
-  '1a': caveMouth,
-  '1b': () => new StreamGrotto(),
-  '1c': () => new SmoothWall(),
+  '1a': () => new Chapter1('1a'),
+  '1b': () => new Chapter1('1b'),
+  '1c': () => new Chapter1('1c'),
 }

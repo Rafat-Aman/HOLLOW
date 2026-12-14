@@ -1,9 +1,10 @@
 import * as T from 'three'
 import R from '@dimforge/rapier3d-compat'
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
+import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js'
 import { Art, disposeScene, texture } from '../render/Art'
 import { Physics, scenery, Group, type Motion } from '../physics/World'
 import type { Script } from '../game/systems/Script'
+import { fbm, noise3 } from './noise'
 
 export type Height = (x:number,z:number) => number
 export class Loose {
@@ -29,12 +30,90 @@ export interface Spot {
 export interface Boost { at:T.Vector3, dir:T.Vector3 }
 interface Named { colliders:R.Collider[], meshes:T.Object3D[] }
 export interface TerrainOptions {
+  /** Centre of this terrain patch (a chapter can have several patches of one height function). */
+  x?:number, z?:number,
   width?:number, depth?:number, cols?:number, rows?:number, base?:string, blend?:string,
   /** Sets the vertex tint and returns how much of the base tile to show (0 = blend tile). */
   tint?:number, paint?:(x:number,z:number,y:number,c:T.Color)=>number,
 }
+/**
+ * One part of a continuous chapter world. Only the current zone and its `near` neighbours are drawn.
+ * Entering a zone can switch music and ambience and record the furthest `stage` reached.
+ */
+export interface Zone { id:string, near:string[], music?:string, ambient?:string, stage?:string }
+/** A point on a cave passage: centre (x, z), floor level y, half width w and ceiling height h. */
+export type PathPoint = [x:number,z:number,y:number,w:number,h:number]
+export interface TubeOptions {
+  /** Relative bumpiness of the walls (0.1 = walls wander by 10% of the width). */
+  rough?:number, strata?:number, step?:number, arc?:number,
+  /** Close the far end with a rock wall. */
+  cap?:boolean,
+  /** Stalactites per metre of passage where the ceiling is higher than 6 m. */
+  drips?:number,
+  /** Baked brightness by distance along the passage (dark tunnels look dark even in sunlight). */
+  shade?:(distance:number)=>number,
+}
+export interface RockOptions {
+  rough?:number, round?:number, strata?:number, flatTop?:boolean,
+  /** Tilt the mass around the vertical axis. */
+  angle?:number,
+}
 
 const up=new T.Vector3(0,1,0)
+const S=T.MathUtils.smoothstep
+const clamp=T.MathUtils.clamp
+
+/**
+ * A rounded box pushed around by noise: the shape of crags, rock walls and ledges.
+ * `at` is where it will stand, so neighbouring rocks get different bumps.
+ */
+export function rockGeometry(w:number,h:number,d:number,at:T.Vector3,o:RockOptions={}) {
+  const seg=(n:number)=>clamp(Math.round(n/1.05),2,22)
+  const geo=new T.BoxGeometry(w,h,d,seg(w),seg(h),seg(d))
+  const p=geo.attributes.position,uv=geo.attributes.uv
+  const hw=w/2,hh=h/2,hd=d/2
+  const r=Math.max(.05,Math.min(o.round??Math.min(w,h,d)*.28,hw*.95,hh*.95,hd*.95))
+  const rough=o.rough??Math.min(.9,Math.min(w,h,d)*.11),strata=o.strata??Math.min(.35,rough*.5)
+  const q=new T.Vector3(),c=new T.Vector3(),n=new T.Vector3()
+  const colors=new Float32Array(p.count*3)
+  for(let i=0;i<p.count;i++) {
+    q.fromBufferAttribute(p,i)
+    c.set(clamp(q.x,-hw+r,hw-r),clamp(q.y,-hh+r,hh-r),clamp(q.z,-hd+r,hd-r))
+    n.subVectors(q,c)
+    if(n.lengthSq()<1e-10) n.set(0,1,0)
+    n.normalize()
+    q.copy(c).addScaledVector(n,r)
+    const wx=q.x+at.x,wy=q.y+at.y,wz=q.z+at.z
+    let push=rough*fbm(wx*.3,wy*.3,wz*.3)
+    // Strata: thin layers of harder rock stand out every metre or so.
+    const band=wy*.9+.8*noise3(wx*.13,wy*.13,wz*.13)
+    push+=strata*(band-Math.floor(band)-.5)
+    if(o.flatTop && n.y>.35) push*=.15
+    q.addScaledVector(n,push)
+    if(o.flatTop) q.y=Math.min(q.y,hh)
+    p.setXYZ(i,q.x,q.y,q.z)
+    const shade=clamp(.86+push/(rough+strata+1e-3)*.22,.6,1.04)*(.8+.2*S(q.y+hh,0,2))
+    colors.set([shade,shade*.985,shade*.97],i*3)
+    uv.setXY(i,uv.getX(i)*Math.max(w,d)/4,uv.getY(i)*h/4)
+  }
+  geo.setAttribute('color',new T.Float32BufferAttribute(colors,3))
+  if(o.angle) geo.rotateY(o.angle)
+  geo.computeVertexNormals()
+  return geo
+}
+/** A static triangle-mesh collider matching a (world-space) geometry. */
+function trimesh(physics:Physics,geo:T.BufferGeometry) {
+  const plain=new T.BufferGeometry().setAttribute('position',geo.attributes.position.clone())
+  if(geo.index) plain.setIndex(geo.index.clone())
+  const welded=mergeVertices(plain,1e-4)
+  const index=welded.index!
+  const collider=physics.fixed(R.ColliderDesc.trimesh(new Float32Array(welded.attributes.position.array),
+    new Uint32Array(index.array)))
+  plain.dispose()
+  welded.dispose()
+  return collider
+}
+
 export class Kit {
   readonly art=new Art()
   readonly physics=new Physics()
@@ -50,8 +129,10 @@ export class Kit {
   readonly bouncy=new Set<number>()
   readonly named=new Map<string,Named>()
   readonly waves=new T.Group()
-  readonly rocks:T.BufferGeometry[]=[]
+  /** Props and boulders: faceted, flat-shaded rock. */
   readonly rock=this.art.toon(0xb8afac,'rock_cave')
+  /** Crags, walls and cave shells: faceted rock with baked crevice shading. */
+  readonly shell=this.art.toon(0xd2cac2,'rock_cave')
   protected wood=this.art.toon(0xe5b478,'wood')
   id=''
   title=''
@@ -65,19 +146,71 @@ export class Kit {
   killY=-25
   enter?:Script
   boing=0
-  private lights=0
+  /** The parts of a continuous world, and the stage names that saves may hold, in story order. */
+  zones:Zone[]=[]
+  stages:string[]=[]
   private ground:Height=()=>0
   private seed=241
+  /** Builder origin: area code can be written in local coordinates (see `at`). */
+  private o=new T.Vector3()
+  protected root:T.Object3D=this.scene
+  private groups=new Map<string,T.Group>()
+  private merged=new Map<T.Object3D,T.BufferGeometry[]>()
+  private glows:{at:T.Vector3,color:number,intensity:number,distance:number}[]=[]
+  private lamps:T.PointLight[]=[]
+  private boulderShape?:[T.BufferGeometry,T.BufferGeometry]
+  constructor() {
+    this.shell.vertexColors=true
+    this.shell.side=T.DoubleSide
+  }
   random() {
     this.seed=(Math.imul(1664525,this.seed)+1013904223)>>>0
     return this.seed/4294967296
   }
-  heightAt(x:number,z:number) {return this.ground(x,z)}
+  /** Ground height in builder coordinates. */
+  heightAt(x:number,z:number) {return this.ground(x+this.o.x,z+this.o.z)-this.o.y}
+  /** Build the following parts around a new origin, in local coordinates. */
+  at(x:number,y:number,z:number) {this.o.set(x,y,z)}
+  /** A local point in world coordinates. */
+  world(x:number,y:number,z:number) {return new T.Vector3(x,y,z).add(this.o)}
+  private place(v:T.Vector3) {return v.clone().add(this.o)}
 
+  // ---- zones ----------------------------------------------------------------------------
+  /** Build the following meshes into zone `id`. */
+  zone(id:string) {
+    let group=this.groups.get(id)
+    if(!group) {
+      group=new T.Group()
+      group.name=id
+      this.groups.set(id,group)
+      this.scene.add(group)
+    }
+    this.root=group
+  }
+  /** The zone a point is in. Areas with zones override this. */
+  zoneAt(_p:T.Vector3) {return this.zones[0]?.id??''}
+  /** Show a zone and its neighbours, hide the rest. Returns the zone's settings. */
+  enterZone(id:string) {
+    const zone=this.zones.find(z=>z.id===id)
+    if(zone) for(const [key,group] of this.groups) group.visible=key===id||zone.near.includes(key)
+    return zone
+  }
+  /** Add a rock mesh (indexed, with uv) to the zone's single merged rock mesh. */
+  protected addRock(geo:T.BufferGeometry) {
+    if(!geo.attributes.color) {
+      geo.setAttribute('color',new T.Float32BufferAttribute(new Float32Array(geo.attributes.position.count*3).fill(.92),3))
+    }
+    let list=this.merged.get(this.root)
+    if(!list) this.merged.set(this.root,list=[])
+    list.push(geo)
+  }
+
+  // ---- ground and rock --------------------------------------------------------------------
+  /** A terrain patch sampling `fn` (world coordinates), with a matching heightfield collider. */
   terrain(fn:Height,o:TerrainOptions={}) {
-    const {width=80,depth=60,cols=120,rows=90,base='forest_floor',blend='moss',tint=0xffffff}=o
+    const {x:cx=0,z:cz=0,width=80,depth=60,cols=120,rows=90,base='forest_floor',blend='moss',tint=0xffffff}=o
     this.ground=fn
-    const geo=new T.PlaneGeometry(width,depth,cols,rows).rotateX(-Math.PI/2)
+    const geo=new T.PlaneGeometry(width,depth,cols,rows).rotateX(-Math.PI/2).translate(cx,0,cz)
     const p=geo.attributes.position, uv=geo.attributes.uv
     const heights=new Float32Array(p.count)
     const colors=new T.Float32BufferAttribute(new Float32Array(p.count*4),4)
@@ -106,76 +239,242 @@ export class Kit {
         'diffuseColor.rgb *= mix(texture2D(blendMap, vMapUv), texture2D(map,vMapUv), vColor.a).rgb;')
     }
     mat.customProgramCacheKey=()=>'terrain'
-    this.scene.add(new T.Mesh(geo,mat))
-    this.physics.fixed(R.ColliderDesc.heightfield(rows,cols,heights,{x:width,y:1,z:depth}))
+    this.root.add(new T.Mesh(geo,mat))
+    this.physics.fixed(R.ColliderDesc.heightfield(rows,cols,heights,{x:width,y:1,z:depth}).setTranslation(cx,0,cz))
   }
+  /**
+   * A crag: a big lump of weathered rock filling roughly the box at (x, y, z) of size w × h × d.
+   * Its collider follows the bumps, so it is good for cliffs and cave shoulders.
+   */
+  crag(x:number,y:number,z:number,w:number,h:number,d:number,o:RockOptions={}) {
+    const at=this.world(x,y,z)
+    const geo=rockGeometry(w,h,d,at,o).translate(at.x,at.y,at.z)
+    this.addRock(geo)
+    return trimesh(this.physics,geo)
+  }
+  /** A rock wall with an exact box collider (gameplay-precise: crawl gaps, ledges). */
   wall(x:number,y:number,z:number,w:number,h:number,d:number,visible=true,angle=0) {
+    const at=this.world(x,y,z)
     const q=new T.Quaternion().setFromAxisAngle(up,angle)
-    const collider=this.physics.fixed(R.ColliderDesc.cuboid(w/2,h/2,d/2).setTranslation(x,y,z).setRotation(q))
+    const collider=this.physics.fixed(R.ColliderDesc.cuboid(w/2,h/2,d/2).setTranslation(at.x,at.y,at.z).setRotation(q))
     if(visible) {
-      const box=new T.BoxGeometry(w,h,d)
-      const uv=box.attributes.uv
-      for(let i=0;i<uv.count;i++) uv.setXY(i,uv.getX(i)*w/4,uv.getY(i)*h/4)
-      this.rocks.push(box.rotateY(angle).translate(x,y,z))
+      const small=Math.min(w,h,d)
+      const rough=Math.min(.32,small*.1)
+      this.addRock(rockGeometry(w,h,d,at,{rough,round:Math.min(.55,small*.25),strata:rough*.7,angle})
+        .translate(at.x,at.y,at.z))
     }
     return collider
   }
-  /** A separate rock block that can be named, hidden and removed later. */
-  block(x:number,y:number,z:number,w:number,h:number,d:number,material:T.Material=this.rock) {
-    const collider=this.physics.fixed(R.ColliderDesc.cuboid(w/2,h/2,d/2).setTranslation(x,y,z))
-    const box=new T.BoxGeometry(w,h,d)
-    const uv=box.attributes.uv
-    for(let i=0;i<uv.count;i++) uv.setXY(i,uv.getX(i)*Math.max(w,d)/4,uv.getY(i)*h/4)
-    const mesh=new T.Mesh(box,material)
-    mesh.position.set(x,y,z)
-    this.scene.add(mesh)
+  /** A separate block that can be named, hidden and removed later. Rough rock unless given a material. */
+  block(x:number,y:number,z:number,w:number,h:number,d:number,material?:T.Material) {
+    const at=this.world(x,y,z)
+    const collider=this.physics.fixed(R.ColliderDesc.cuboid(w/2,h/2,d/2).setTranslation(at.x,at.y,at.z))
+    let geo:T.BufferGeometry
+    if(material) {
+      geo=new T.BoxGeometry(w,h,d)
+      const uv=geo.attributes.uv
+      for(let i=0;i<uv.count;i++) uv.setXY(i,uv.getX(i)*Math.max(w,d)/4,uv.getY(i)*h/4)
+    } else {
+      geo=rockGeometry(w,h,d,at,{rough:Math.min(.14,Math.min(w,h,d)*.08),round:.12}).toNonIndexed()
+      geo.computeVertexNormals()
+    }
+    const mesh=new T.Mesh(geo,material??this.shell)
+    mesh.position.copy(at)
+    this.root.add(mesh)
     return {collider,mesh}
   }
-  bounds(points:number[][]) {
-    points.forEach(([x,z],i)=>{
-      const [a,b]=points[(i+1)%points.length]
+  /** Invisible walls along a polyline (closed unless `open`). */
+  bounds(points:number[][],open=false) {
+    const n=open?points.length-1:points.length
+    for(let i=0;i<n;i++) {
+      const [x,z]=points[i],[a,b]=points[(i+1)%points.length]
       this.wall((x+a)/2,6,(z+b)/2,Math.hypot(a-x,b-z)+.4,40,.45,false,Math.atan2(z-b,a-x))
-    })
+    }
   }
+  /** A climbable rock shelf: its top at height `y`, front edge at z. */
   ledge(x:number,y:number,z:number,w:number,d:number) {
-    this.wall(x,y/2-.5,z-d/2,w,y+1,d)
-    this.ledges.push({x,y,z,half:w/2})
-    const top=new T.Mesh(new T.BoxGeometry(w+.025,.096,d+.025),this.art.toon(0x98c573,'moss'))
-    top.position.set(x,y-.045,z-d/2)
-    this.scene.add(top)
+    const base=Math.min(this.heightAt(x,z-d/2),y)-1
+    this.wall(x,(y+base)/2,z-d/2,w,y-base,d)
+    const at=this.world(x,y,z)
+    this.ledges.push({x:at.x,y:at.y,z:at.z,half:w/2})
+    const top=new T.Mesh(rockGeometry(w+.05,.12,d+.05,at,{rough:.04,round:.05,strata:0}),this.art.toon(0x98c573,'moss'))
+    top.position.copy(at).add(new T.Vector3(0,-.05,-d/2))
+    this.root.add(top)
   }
+  /** A rock column from the floor up to `height`, with a collider. */
+  pillar(x:number,z:number,radius:number,height:number) {
+    const at=this.world(x,this.heightAt(x,z)-.5,z)
+    const geo=new T.CylinderGeometry(radius*.75,radius*1.25,height+1,12,Math.max(3,Math.round(height/.9)),true)
+      .translate(0,(height+1)/2,0)
+    const p=geo.attributes.position,colors=new Float32Array(p.count*3)
+    for(let i=0;i<p.count;i++) {
+      const px=p.getX(i),py=p.getY(i),pz=p.getZ(i)
+      // Waisted like a stalactite that met its stalagmite.
+      const waist=1-.35*Math.sin(Math.PI*py/(height+1))
+      const k=waist*(1+.22*fbm((px+at.x)*.6,(py+at.y)*.6,(pz+at.z)*.6))
+      p.setXYZ(i,px*k,py,pz*k)
+      const shade=.8+.2*k
+      colors.set([shade,shade,shade],i*3)
+    }
+    geo.setAttribute('color',new T.Float32BufferAttribute(colors,3))
+    geo.computeVertexNormals()
+    this.addRock(geo.translate(at.x,at.y,at.z))
+    this.physics.fixed(R.ColliderDesc.cylinder((height+1)/2,radius*.8).setTranslation(at.x,at.y+(height+1)/2,at.z))
+  }
+  /**
+   * A cave passage along `path` (world coordinates): rough walls and a ceiling arching over the floor,
+   * flaring wide and tall where the path says so (rooms). Each zone it passes gets its own piece.
+   */
+  tube(path:PathPoint[],o:TubeOptions={}) {
+    const {rough=.1,strata=.05,step=.9,arc=34,cap=false,drips=0,shade}=o
+    const curve=new T.CatmullRomCurve3(path.map(([x,z,y])=>new T.Vector3(x,y,z)))
+    const from=-.2*Math.PI,to=1.2*Math.PI
+    type Ring={points:T.Vector3[],center:T.Vector3,distance:number,zone:string,h:number}
+    const rings:Ring[]=[]
+    const tangent=new T.Vector3(),side=new T.Vector3(),q=new T.Vector3()
+    let distance=0
+    const last=path.length-1
+    for(let i=0;i<last;i++) {
+      const a=path[i],b=path[i+1]
+      const steps=Math.max(1,Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/step))
+      for(let s=0;s<(i===last-1?steps+1:steps);s++) {
+        const f=s/steps,u=(i+f)/last
+        const center=curve.getPoint(u)
+        if(rings.length) distance+=center.distanceTo(rings[rings.length-1].center)
+        curve.getTangent(u,tangent)
+        tangent.y=0
+        side.crossVectors(tangent.normalize(),up).normalize()
+        const k=S(f,0,1)
+        const w=a[3]+(b[3]-a[3])*k,h=a[4]+(b[4]-a[4])*k
+        const points:T.Vector3[]=[]
+        for(let j=0;j<=arc;j++) {
+          const theta=from+(to-from)*j/arc
+          const cos=Math.cos(theta),sin=Math.sin(theta)
+          q.copy(center).addScaledVector(side,cos*w).addScaledVector(up,sin*h)
+          const band=q.y*.85+.7*noise3(q.x*.12,q.y*.12,q.z*.12)
+          const r=1+rough*fbm(q.x*.22,q.y*.22,q.z*.22)*1.6+strata*(band-Math.floor(band)-.5)*(1-Math.abs(sin)*.7)
+          q.copy(center).addScaledVector(side,cos*w*r).addScaledVector(up,sin*h*r)
+          // Walls always meet the floor below its surface, even where the floor dips.
+          if(sin<=0) q.y=Math.min(q.y,this.ground(q.x,q.z)-.4)
+          points.push(q.clone())
+        }
+        rings.push({points,center,distance,zone:this.zoneAt(center),h})
+      }
+    }
+    // Split into one piece per zone; neighbouring pieces share their boundary ring.
+    const pieces:[number,number][]=[]
+    let start=0
+    for(let i=1;i<rings.length;i++) {
+      if(rings[i].zone!==rings[start].zone) {pieces.push([start,i]);start=i}
+    }
+    pieces.push([start,rings.length-1])
+    const before=this.root
+    const width=arc+1
+    for(const [first,end] of pieces) {
+      this.zone(rings[first].zone)
+      const positions:number[]=[],uvs:number[]=[],colors:number[]=[],index:number[]=[]
+      for(let i=first;i<=end;i++) {
+        const ring=rings[i]
+        let along=0
+        ring.points.forEach((p,j)=>{
+          if(j) along+=p.distanceTo(ring.points[j-1])
+          positions.push(p.x,p.y,p.z)
+          uvs.push(along/4,ring.distance/4)
+          // Darker low down and in hollows, lighter on bulges.
+          const out=p.distanceTo(ring.center)
+          const tone=clamp(.7+.3*S(p.y-ring.center.y,-.5,2.5),.55,1)*(.9+.1*Math.tanh(out-ring.h*.5))*(shade?.(ring.distance)??1)
+          colors.push(tone,tone*.98,tone*.96)
+        })
+      }
+      const count=end-first
+      for(let i=0;i<count;i++) for(let j=0;j<arc;j++) {
+        const a=i*width+j,b=a+width
+        index.push(a,b,a+1,a+1,b,b+1)
+      }
+      if(cap && end===rings.length-1) {
+        // A concave rock wall closing the passage.
+        const ring=rings[end],middle=positions.length/3
+        const back=new T.Vector3().subVectors(ring.center,rings[end-1].center).normalize()
+        const c=ring.center.clone().addScaledVector(up,ring.h*.35).addScaledVector(back,1.4)
+        positions.push(c.x,c.y,c.z)
+        uvs.push(0,0)
+        const tone=.7*(shade?.(ring.distance)??1)
+        colors.push(tone,tone*.99,tone*.98)
+        const base=count*width
+        for(let j=0;j<arc;j++) index.push(base+j,middle,base+j+1)
+      }
+      const geo=new T.BufferGeometry()
+      geo.setAttribute('position',new T.Float32BufferAttribute(positions,3))
+      geo.setAttribute('uv',new T.Float32BufferAttribute(uvs,2))
+      geo.setAttribute('color',new T.Float32BufferAttribute(colors,3))
+      geo.setIndex(index)
+      geo.computeVertexNormals()
+      this.addRock(geo)
+      trimesh(this.physics,geo)
+      if(drips) this.drips(rings.slice(first,end+1),drips)
+    }
+    this.root=before
+  }
+  /** Stalactites hanging from the high parts of a passage ceiling. */
+  private drips(rings:{points:T.Vector3[],h:number}[],density:number) {
+    const list:T.Matrix4[]=[]
+    for(const ring of rings) {
+      if(ring.h<6 || this.random()>density) continue
+      const n=ring.points.length
+      for(let k=0;k<2;k++) {
+        const p=ring.points[Math.floor(n*(.3+this.random()*.4))]
+        const s=.45+this.random()*.8
+        list.push(new T.Matrix4().makeScale(s,s*(.8+this.random()*1.3),s).setPosition(p.x,p.y+.3,p.z))
+      }
+    }
+    if(!list.length) return
+    const cone=new T.ConeGeometry(.5,3,7,3).rotateX(Math.PI).translate(0,-1.5,0)
+    const p=cone.attributes.position
+    for(let i=0;i<p.count;i++) {
+      const k=1+.25*Math.sin(p.getY(i)*3+i)
+      p.setXYZ(i,p.getX(i)*k,p.getY(i),p.getZ(i)*k)
+    }
+    cone.computeVertexNormals()
+    const mesh=new T.InstancedMesh(cone,this.rock,list.length)
+    list.forEach((m,i)=>mesh.setMatrixAt(i,m))
+    this.root.add(mesh)
+  }
+
+  // ---- features ---------------------------------------------------------------------------
   boost(x:number,z:number,dir=new T.Vector3(0,0,-1)) {
-    const at=new T.Vector3(x,this.heightAt(x,z)+.57,z)
+    const at=this.world(x,this.heightAt(x,z)+.57,z)
     this.boosts.push({at,dir})
     const y=at.y-.47
     const mark=new T.Mesh(new T.RingGeometry(.83,1,40).rotateX(-Math.PI/2),new T.MeshBasicMaterial({color:0xffd877}))
-    mark.position.set(x,y+.025,z)
-    this.scene.add(mark)
+    mark.position.set(at.x,y+.025,at.z)
+    this.root.add(mark)
     for (let i=0;i<2;i++) {
       const arrow=new T.Mesh(new T.ConeGeometry(.32,.4,4),this.art.toon(0xffcf54))
-      arrow.position.set(x,y+.39+i*.36,z)
-      this.scene.add(arrow)
+      arrow.position.set(at.x,y+.39+i*.36,at.z)
+      this.root.add(arrow)
     }
   }
   pool(x:number,z:number,w:number,d:number,level:number,current?:T.Vector3,color=0x47d7db) {
+    const at=this.world(x,level,z)
     const mat=new T.MeshBasicMaterial({color,map:this.art.tile('caustics'),transparent:true,
       opacity:.71,side:T.DoubleSide,depthWrite:false})
     const geo=new T.PlaneGeometry(w,d).rotateX(-Math.PI/2)
     const uv=geo.attributes.uv
     for(let i=0;i<uv.count;i++) uv.setXY(i,uv.getX(i)*w/3,uv.getY(i)*d/3)
     const surface=new T.Mesh(geo,mat)
-    surface.position.set(x,level,z)
+    surface.position.copy(at)
     this.waves.add(surface)
-    const collider=this.physics.sensor(new T.Vector3(x,level-2,z),new T.Vector3(w/2,2,d/2))
-    this.water.push({collider,level,current})
+    const collider=this.physics.sensor(new T.Vector3(at.x,at.y-2,at.z),new T.Vector3(w/2,2,d/2))
+    this.water.push({collider,level:at.y,current})
   }
   deterrent(id:string,center:T.Vector3,half:T.Vector3,push:T.Vector3,line?:[number,string],dark=false) {
-    this.deterrents.push({id,collider:this.physics.sensor(center,half),push,line,dark,active:true})
+    this.deterrents.push({id,collider:this.physics.sensor(this.place(center),half),push,line,dark,active:true})
   }
   volume(id:string,center:T.Vector3,half:T.Vector3,script:Script,o:{once?:boolean,when?:Volume['when']}={}) {
-    this.volumes.push({id,collider:this.physics.sensor(center,half),script,once:o.once??true,when:o.when,active:true,inside:false})
+    this.volumes.push({id,collider:this.physics.sensor(this.place(center),half),script,once:o.once??true,when:o.when,active:true,inside:false})
   }
-  spot(kind:SpotKind,id:string,at:T.Vector3,o:{label?:string,radius?:number,script?:Script}={}) {
+  spot(kind:SpotKind,id:string,local:T.Vector3,o:{label?:string,radius?:number,script?:Script}={}) {
+    const at=this.place(local)
     let mesh:T.Object3D
     if(kind==='collectible') {
       const gem=this.art.outlined(new T.IcosahedronGeometry(.17,0),this.art.toon(0x8ff7ff,'crystal'))
@@ -190,10 +489,10 @@ export class Kit {
       mesh=ring
     } else mesh=this.art.light(0xffe9a8,.55)
     mesh.position.copy(at)
-    this.scene.add(mesh)
+    this.root.add(mesh)
     const radius=o.radius??(kind==='collectible'?1.15:kind==='photo'?1.35:1.9)
     const label=o.label??(kind==='photo'?'Group photo spot':'Look')
-    this.spots.push({kind,id,at:at.clone(),radius,label,active:true,mesh,script:o.script})
+    this.spots.push({kind,id,at,radius,label,active:true,mesh,script:o.script})
   }
   /** Register colliders and meshes under a name for `show`/`hide` from scripts. */
   name(id:string,colliders:R.Collider[],meshes:T.Object3D[],hidden=false) {
@@ -217,9 +516,10 @@ export class Kit {
     for(const s of this.spots) if(s.id===id) s.mesh.visible=false
   }
   prop(kind:'log'|'crate'|'stone',x:number,z:number,y=this.heightAt(x,z)+.53) {
+    const at=this.world(x,y,z)
     const log=kind==='log', stone=kind==='stone'
     const geo=log?new T.CylinderGeometry(.23,.24,1.54,10).rotateZ(Math.PI/2):
-      stone?new T.IcosahedronGeometry(.32,1):new T.BoxGeometry(.8,.8,.8)
+      stone?this.boulder(true).clone().scale(.33,.3,.33):new T.BoxGeometry(.8,.8,.8)
     const mesh=this.art.outlined(geo,stone?this.rock:this.wood)
     if(!log&&!stone) {
       const trim=new T.Mesh(mergeGeometries([-1,1].map(s=>new T.BoxGeometry(.087,.83,.83).translate(.29*s,0,0))),this.art.toon(0x73462c))
@@ -227,7 +527,7 @@ export class Kit {
     }
     const shape=log?R.ColliderDesc.cylinder(.77,.23).setRotation(new T.Quaternion().setFromAxisAngle(new T.Vector3(0,0,1),Math.PI/2)):
       stone?R.ColliderDesc.ball(.31):R.ColliderDesc.cuboid(.4,.4,.4)
-    const motion=this.physics.create(R.RigidBodyDesc.dynamic().setTranslation(x,y,z)
+    const motion=this.physics.create(R.RigidBodyDesc.dynamic().setTranslation(at.x,at.y,at.z)
       .setCcdEnabled(true).setAngularDamping(.85),shape.setMass(3).setFriction(.85),Group.loose)
     this.scene.add(mesh)
     const loose=new Loose(motion,mesh,this.art.blob(this.scene,this.physics,1.45))
@@ -243,6 +543,7 @@ export class Kit {
     }
   }
   bridge(x=0,z0=3.6,z1=-3.6,y=.12) {
+    x+=this.o.x;z0+=this.o.z;z1+=this.o.z;y+=this.o.y
     const zero=new T.Vector3()
     const world=this.physics.world
     const pin=(z:number)=>world.createRigidBody(R.RigidBodyDesc.fixed().setTranslation(x,y,z))
@@ -270,21 +571,44 @@ export class Kit {
       prev=next
     }
   }
+  /** Many copies of one mesh (matrices in builder coordinates). */
   instances(geometry:T.BufferGeometry,mat:T.Material,list:T.Matrix4[]) {
     const mesh=new T.InstancedMesh(geometry,mat,list.length)
-    list.forEach((m,i)=>mesh.setMatrixAt(i,m))
-    this.scene.add(mesh)
+    const shift=new T.Matrix4().makeTranslation(this.o.x,this.o.y,this.o.z)
+    list.forEach((m,i)=>mesh.setMatrixAt(i,m.clone().premultiply(shift)))
+    this.root.add(mesh)
     return mesh
   }
-  boulder() {
-    const boulder=new T.IcosahedronGeometry(1,1),p=boulder.attributes.position
+  /** A faceted boulder of radius ~1 with a flatter bottom (shared). `smooth` keeps shared vertices (for outlines). */
+  boulder(smooth=false) {
+    if(this.boulderShape) return smooth?this.boulderShape[0]:this.boulderShape[1]
+    const g=new T.IcosahedronGeometry(1,2),p=g.attributes.position
     for(let i=0;i<p.count;i++) {
       const x=p.getX(i),y=p.getY(i),z=p.getZ(i)
-      const k=1+.114*Math.sin(x*7+y*13-z*17)
-      p.setXYZ(i,x*k,y*k,z*k)
+      const k=1+.2*fbm(x*1.3+7,y*1.3,z*1.3)+.06*Math.sign(Math.sin(y*5+x*2))
+      p.setXYZ(i,x*k,y<-.35?-.35+(y+.35)*.3:y*k,z*k)
     }
-    boulder.computeVertexNormals()
-    return boulder
+    // Icosahedrons are unindexed: per-triangle normals make the faceted look.
+    g.computeVertexNormals()
+    const welded=mergeVertices(g.clone().deleteAttribute('normal'))
+    welded.computeVertexNormals()
+    this.boulderShape=[welded,g]
+    return smooth?welded:g
+  }
+  /** One boulder with a ball collider: rubble, scenery. Returns both so scripts can hide it. */
+  stone(x:number,y:number,z:number,size:number) {
+    const at=this.world(x,y,z)
+    const mesh=new T.Mesh(this.boulder(),this.rock)
+    mesh.position.copy(at)
+    mesh.scale.setScalar(size)
+    mesh.rotation.y=this.random()*6
+    this.root.add(mesh)
+    return {mesh,collider:this.ball(x,y,z,size*.95)}
+  }
+  /** A static ball collider. */
+  ball(x:number,y:number,z:number,radius:number) {
+    const at=this.world(x,y,z)
+    return this.physics.fixed(R.ColliderDesc.ball(radius).setTranslation(at.x,at.y,at.z))
   }
   /** Camera-facing plant cards, one draw call per sprite sheet. */
   plants(key:string,list:T.Matrix4[],fallback='#70a34a') {
@@ -314,28 +638,43 @@ export class Kit {
     map.offset.set((frame%cols)/cols,1-(Math.floor(frame/cols)+1)/rows)
     const mesh=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshLambertMaterial({map,color:tint,transparent:true,depthWrite:false,
       polygonOffset:true,polygonOffsetFactor:-2}))
-    mesh.position.set(x,y,z)
+    mesh.position.copy(this.world(x,y,z))
     mesh.rotation.y=yaw
-    this.scene.add(mesh)
+    this.root.add(mesh)
     return mesh
   }
-  /** A coloured point light with a glow sprite. Areas keep to four. */
+  /**
+   * A coloured glow (crystals, fungus). Any number can be placed: the four nearest the
+   * player share four real lights, so shaders never change while walking.
+   */
   glow(x:number,y:number,z:number,color:number,intensity=6,distance=10) {
-    if(this.lights++>=4) return
-    const light=new T.PointLight(color,intensity,distance,1.6)
-    light.position.set(x,y,z)
+    const at=this.world(x,y,z)
+    this.glows.push({at,color,intensity,distance})
     const halo=this.art.light(color,1.4)
-    halo.position.copy(light.position)
-    this.scene.add(light,halo)
+    halo.position.copy(at)
+    this.root.add(halo)
   }
-  /** Underground mood: no sky, dark fog, dim fill light; headlamps do the rest. */
+  /** Underground mood for a single-zone cave area: no sky, dark fog, dim fill light. */
   cave(fog=0x0d1c21,density=.04,fill=1.5) {
     this.scene.background=new T.Color(fog)
     this.scene.fog=new T.FogExp2(fog,density)
     this.scene.add(new T.HemisphereLight(0xd3dcdc,0x3d362e,fill))
   }
   finish() {
-    if(this.rocks.length) this.scene.add(new T.Mesh(mergeGeometries(this.rocks),this.rock))
+    this.o.set(0,0,0)
+    for(const [root,list] of this.merged) {
+      // Unshared vertices give every triangle its own normal: chiselled, faceted rock.
+      const geo=mergeGeometries(list).toNonIndexed()
+      geo.computeVertexNormals()
+      root.add(new T.Mesh(geo,this.shell))
+      list.forEach(g=>g.dispose())
+    }
+    this.merged.clear()
+    if(this.glows.length) for(let i=0;i<Math.min(4,this.glows.length);i++) {
+      const light=new T.PointLight(0xffffff,0,10,1.6)
+      this.lamps.push(light)
+      this.scene.add(light)
+    }
     this.scene.add(this.waves)
     this.physics.step()
   }
@@ -355,9 +694,23 @@ export class Kit {
     this.art.tile('caustics').offset.set(t*.054,t*.1)
     this.waves.position.y=Math.sin(t*2)*.024
   }
+  /** Give the shared lights to the glows nearest the player. */
+  private light(player:T.Vector3) {
+    if(!this.lamps.length) return
+    const near=this.glows.map(g=>({g,d:g.at.distanceToSquared(player)})).sort((a,b)=>a.d-b.d)
+    this.lamps.forEach((lamp,i)=>{
+      const g=near[i]?.g
+      lamp.intensity=g?g.intensity:0
+      if(!g) return
+      lamp.position.copy(g.at)
+      lamp.color.setHex(g.color)
+      lamp.distance=g.distance
+    })
+  }
   /** Per-frame mood. Areas override for fog and sky effects. */
-  draw(alpha:number,t:number,_eye:T.Vector3,_player:T.Vector3) {
+  draw(alpha:number,t:number,_eye:T.Vector3,player:T.Vector3) {
     this.render(alpha,t)
+    this.light(player)
     this.boing=Math.max(0,this.boing-1/60)
   }
   dispose() {

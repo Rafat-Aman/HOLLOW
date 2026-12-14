@@ -1,43 +1,57 @@
-# Building chapters and areas
+# Building chapters
 
-Read [ENGINE.md](ENGINE.md) first. `src/chapters/ch1.ts` is the reference: a configured
-Trailhead (1a), a cave built from a height function (1b) and a set-piece chamber (1c).
+Read [ENGINE.md](ENGINE.md) first. `src/chapters/ch1.ts` is the reference: one continuous
+world from a sunny trailhead, down a tunnel, through a stream grotto and a narrow lane to
+the smooth-wall chamber. Nothing fades between those parts: friends walk, and can walk back.
 
 ## 1. Register the chapter
-In `src/chapters/index.ts`, add a `ChapterInfo` (`number`, `title`, `first` area id,
-`rocks` total, `card` image key from `bg/`) and each area factory under `areas`.
-Area ids are `<chapter><letter>`: `2a`, `2b`… Saves remember the current area, and the
-Chapters menu enables a chapter once it is unlocked and registered.
+In `src/chapters/index.ts`, add a `ChapterInfo` (`number`, `title`, `first` stage id,
+`rocks` total, `card` image key from `bg/`) and one `areas` entry per stage, each building
+the same world started at that stage: `'2a': () => new Chapter2('2a')`. Stage ids are
+`<chapter><letter>`. Saves keep the furthest stage reached; Continue starts there.
 
-## 2. Build the area
-1. `super()`, then set `id`, `chapter`, `title`, `music`, `ambient`.
-2. Mood: `cave(fog, density, fill)` underground, or your own sky and sun outdoors.
-3. Ground: `terrain(heightFn, {width, depth, base, blend, paint})`. Write the height function
-   so walls rise at the edges, lanes stay open for entrances and exits, and set pieces are
-   flat where precision matters (crawlspaces, plates).
-4. `spawn` (leader first), `spawnYaw` (π faces −z), `bounds([...])`, `killY`.
-5. Features: pools and currents, ledges and boost rings, props, bridges, deterrents.
-6. Dress: boulders, stalactites, crystals with `glow()` (max 4 lights), plants, decals.
-7. Story: `spot`s, `volume`s, named groups, `enter`. Then `finish()`.
+## 2. Lay out the world
+Sketch the walk as a line, usually descending toward −z, and split it into zones (a zone is
+roughly a room or a passage). Write one height function for the whole chapter, piecewise by
+zone, and make neighbouring pieces agree where they meet (a unit test like
+`tests/world.test.ts` catches steps). Then:
+1. `super()`, set `id`, `chapter`, `title`, `killY`, `stages`, `zones`, and override `zoneAt(p)`.
+2. Mood: override `mood(p)` (outdoor → cave → deep) if you extend `Trailhead`, or drive fog
+   and lights from the player's position in `draw`.
+3. Ground: one `terrain(fn, {x, z, width, depth, cols, rows, base, blend, paint})` patch per
+   zone, called after `zone(id)`. Use finer cells only where precision matters (pits, crawls).
+4. Rock: `tube(path)` for every cave passage and room (one call for the whole chain; it splits
+   per zone), `crag` for cliffs and lumps, `pillar` for columns, `wall` where gameplay needs
+   exact boxes (crawl gaps), `ledge` for climbable shelves. Avoid plain boxes for natural rock.
+5. For each zone: `zone(id)`, then `at(origin)` and build its features in local coordinates:
+   pools and currents, ledges and boost rings, props, bridges, deterrents, boulders, crystals
+   with `glow()`, plants, decals. Reset with `at(0, 0, 0)` before `tube`.
+6. Stages: per stage, a `spawn` (leader first, before that zone's entry volume) and what is
+   already done (deactivate deterrents, volumes and photo spots behind it).
+7. Story: `spot`s, `volume`s, named groups, `enter` (first stage only). Then `finish()`.
 
 ## 3. Write the story
-- Volumes carry short lines (`bubble(friend, text)`) and objective changes. Keep chatter
-  in volumes so it plays while the player keeps moving.
-- Gate exits with `when: flags => flags.has('…')` and set flags from scripts
-  (`setFlag`, or `photo:<id>` automatically from photo spots).
-- Cutscenes go in `examine` spots or the `enter` script: `lock(true)`, `gather`, captions,
-  camera `pan`/`shot`/`follow`, `shake`, `debris`, `ragdoll`, `panel('<story image>', ms)`,
-  then `lock(false)` and a clear objective and hint.
-- End a chapter with `gotoArea()` from the last area's exit volume.
+- Each zone has an entry volume: `checkpoint` (a point captured at build time with `world()`),
+  the zone's objective, and a line or two.
+- Volumes carry short lines (`bubble(friend, text)`) and objective changes. Keep chatter in
+  volumes so it plays while the player keeps moving.
+- Gate the way on with deterrents ("Group photo first!") and `when: flags => …` on volumes;
+  set flags from scripts (`setFlag`, or `photo:<id>` automatically from photo spots).
+- Seal the way back only when the story does it (the Chapter 1 collapse spawns named rubble).
+- Cutscenes go in `examine` spots: `lock(true)`, `gather`, captions, camera `pan`/`shot`/
+  `follow`, `shake`, `debris`, `ragdoll`, `panel('<story image>', ms)`, then `lock(false)`
+  and a clear objective and hint. Script coordinates are world coordinates.
+- End a chapter with `gotoArea()` from the last volume.
 - Friends: 0 Mira, 1 Jonah, 2 Tess, 3 Kai. Keep lines short; the bubble shows for about
   1.2 s plus 55 ms per character.
 
 ## 4. Pretty rocks and photos
 Each chapter hides `rocks` collectibles (ids unique within the chapter, e.g. `2b-ledge`).
 Put at least one where a friend throw or boost is needed and one behind a small detour.
-Give each area at most one photo spot with a caption-worthy view.
+Give each zone at most one photo spot with a caption-worthy view.
 
 ## 5. Check it
-`?debug=1` shows fps, draw calls and triangles (≤ 150 calls, ≤ 150k triangles) and
-exposes `window.hollow`: `hollow.gotoArea('2b')`, `hollow.party[0].place({x,y,z})`.
-Play the area start to end in Chrome and on the emulator (`-gpu host`).
+`?debug=1` shows fps, draw calls and triangles (≤ 150 calls, ≤ 150k triangles in every zone)
+and exposes `window.hollow`: `hollow.party[0].place({x,y,z})`, `hollow.walk(0,{x,y,z})`,
+`hollow.zone`, `hollow.flags`. Walk the chapter start to end and back out again in Chrome and
+on the emulator (`-gpu host`).

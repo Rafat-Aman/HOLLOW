@@ -1,11 +1,13 @@
 import { Intent } from './InputSource'
 import { emotes } from '../social/Emotes'
 import { save } from '../game/systems/Save'
+import { CAMERA } from '../config'
 import type { Camera } from '../render/Camera'
 
 const bindings:Record<string,string> = {
   KeyW:'forward',KeyS:'back',KeyA:'left',KeyD:'right',Space:'jump',KeyE:'interact',
   KeyF:'grab',KeyC:'crouch',KeyG:'flop',KeyH:'shout',KeyQ:'photo',ShiftLeft:'slow',ShiftRight:'slow',
+  ArrowLeft:'turn-left',ArrowRight:'turn-right',ArrowUp:'turn-up',ArrowDown:'turn-down',
 }
 export function action(code:string) {
   return /^Digit[1-6]$/.test(code)?emotes[Number(code[5])-1]:bindings[code]
@@ -76,6 +78,9 @@ export class LocalInput {
   sample() {
     const h=this.held
     this.input.slow=h.has('slow')
+    const turn=CAMERA.keys/60*save.settings.sensitivity
+    const tx=Number(h.has('turn-right'))-Number(h.has('turn-left')),ty=Number(h.has('turn-down'))-Number(h.has('turn-up'))
+    if(tx||ty) this.camera.look(tx*turn,ty*turn*.6*(save.settings.invertY?-1:1))
     mapMove(this.input,this.stickX+Number(h.has('right'))-Number(h.has('left')),
       this.stickZ+Number(h.has('back'))-Number(h.has('forward')),this.camera.yaw)
   }

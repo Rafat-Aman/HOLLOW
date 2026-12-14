@@ -9,4 +9,4 @@ export const MOVE = {
   acceleration: 26, braking: 32, air: 8, coyote: .115, buffer: .14,
   step: .265, slopeCos: .67, radius: .3, half: .57, fall: 4, bounce: 12.8,
 }
-export const CAMERA = { distance: 4.5, crouch: 3, minPitch: -.64, maxPitch: 1.16, delay: 1.5 }
+export const CAMERA = { distance: 4.5, crouch: 3, minPitch: -.64, maxPitch: 1.16, delay: 1.5, turn: 1.15, keys: 2.3 }
