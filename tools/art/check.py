@@ -1,4 +1,4 @@
-"""Check the A1 contract against actual images and the on-disk manifest."""
+"""Check the Hollow image contract against actual images and the on-disk manifest."""
 import json
 
 from PIL import Image, ImageChops, ImageOps, ImageStat
@@ -6,20 +6,26 @@ from PIL import Image, ImageChops, ImageOps, ImageStat
 from build import DEST, FRAMES
 
 BATCH = {
-    'chars': 'friend_red friend_blue friend_yellow friend_green grazer glowmoth',
-    'bg': 'title ch1_entrance ch1_cave ch2_cavern ch2_crystals ch3_forest ch3_lake',
-    'tiles': 'rock_cave wood rock_crystal forest_floor',
+    'chars': ('friend_red friend_blue friend_yellow friend_green grazer glowmoth '
+              'lizard_guard lizard_villager_a lizard_villager_b sketch'),
+    'bg': ('title ch1_entrance ch1_cave ch2_cavern ch2_crystals ch3_forest ch3_lake '
+           'ch4_town ch5_streets ch6_temple ch6_shaft ch7_shaft ch7_geothermal surface_sunrise'),
+    'tiles': 'rock_cave wood rock_crystal forest_floor town_stone temple_stone ascent_rock',
     'props': ('rock_a rock_b rock_c carved_wall stalactite torch_out tools footprints '
               'crystal_cluster bridge_plank mushroom_giant_a mushroom_giant_b '
-              'glow_plant monument raft'),
+              'glow_plant monument raft crate barrel market_stall hanging_cloth '
+              'lantern_post lore_tablet lever_off lever_on pressure_plate dial '
+              'crystal_core lift_platform temple_door steam_vent roots'),
     'ui': 'icons app_icon',
-    'story': 'collapse',
+    'story': 'collapse mural sketch_drawings friends_sunrise photo_town carving_four',
 }
 
 
 def check_strip(path, image, entry):
     w, h = FRAMES[path]
-    count = {'grazer.png': 3, 'glowmoth.png': 2}.get(path.split('/')[-1], 8)
+    count = {'grazer.png': 3, 'glowmoth.png': 2, 'lizard_guard.png': 6,
+             'lizard_villager_a.png': 3, 'lizard_villager_b.png': 3,
+             'sketch.png': 4}.get(path.split('/')[-1], 8)
     assert image.size == (count * w, h), path
     assert entry == dict(frameWidth=w, frameHeight=h, frames=count), path
     heights = []
@@ -64,9 +70,11 @@ def check(path, image, entry):
     elif folder == 'ui':
         assert image.size == (1024, 1024), path
     else:
-        assert image.format == 'JPEG' and image.size == (1536, 1024), path
+        portrait = path in ('bg/ch6_shaft.jpg', 'bg/ch7_shaft.jpg')
+        assert image.format == 'JPEG' and image.size == (
+            (1024, 1536) if portrait else (1536, 1024)), path
         if folder == 'bg':
-            band = ImageOps.grayscale(image.crop((0, 819, 1536, 1024)))
+            band = ImageOps.grayscale(image.crop((0, image.height * 4 // 5, *image.size)))
             print(path, 'bottom fifth mean luminance', round(ImageStat.Stat(band).mean[0]))
 
 
@@ -82,8 +90,8 @@ def main():
             image.load()
             check(path, image, entries[path])
     if required - files:
-        raise SystemExit('Missing A1 images: ' + ', '.join(sorted(required - files)))
-    print(f'Checked all {len(required)} A1 images and manifest coverage.')
+        raise SystemExit('Missing images: ' + ', '.join(sorted(required - files)))
+    print(f'Checked all {len(required)} images and manifest coverage.')
 
 
 if __name__ == '__main__':

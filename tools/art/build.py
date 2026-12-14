@@ -157,13 +157,19 @@ def friends():
         write(path, strip(path, cells))
 
 
+STORY = {'collapse', 'mural', 'sketch_drawings', 'friends_sunrise',
+         'photo_town', 'carving_four'}
+PORTRAIT = {'ch6_shaft', 'ch7_shaft'}
+
+
 def paintings(*names):
     for name in names:
-        folder = 'story' if name == 'collapse' else 'bg'
+        folder = 'story' if name in STORY else 'bg'
+        size = (1024, 1536) if name in PORTRAIT else (1536, 1024)
         source = 'title-v2' if name == 'title' else name
         with Image.open(RAW / f'{source}.png') as image:
             write(f'{folder}/{name}.jpg', ImageOps.fit(
-                image.convert('RGB'), (1536, 1024), method=LANCZOS))
+                image.convert('RGB'), size, method=LANCZOS))
 
 
 def textures(*names):
@@ -208,6 +214,18 @@ def wildlife():
         write(path, strip(path, sheet(source, count, 1)))
 
 
+def townspeople():
+    for name, cols, rows in [('lizard_guard', 3, 2), ('lizard_villager_a', 3, 1),
+                             ('lizard_villager_b', 3, 1), ('sketch', 4, 1)]:
+        path = f'chars/{name}.png'
+        write(path, strip(path, sheet(name, cols, rows)))
+
+
+def temple_props():
+    props('temple_controls', 3, 1, ['lever_off', 'lever_on', 'pressure_plate'])
+    props('temple_props', 2, 2, ['dial', 'crystal_core', 'lift_platform', 'temple_door'])
+
+
 GROUPS = {
     'friends': friends,
     'chapter1': lambda: paintings('title', 'ch1_entrance', 'ch1_cave'),
@@ -219,6 +237,19 @@ GROUPS = {
     'deep_tiles': lambda: textures('rock_crystal', 'forest_floor'),
     'forest_props': forest_props,
     'wildlife': wildlife,
+    'townspeople': townspeople,
+    'town': lambda: paintings('ch4_town', 'ch5_streets'),
+    'town_tile': lambda: textures('town_stone'),
+    'town_props': lambda: props('town_props', 3, 2, [
+        'crate', 'barrel', 'market_stall', 'hanging_cloth', 'lantern_post', 'lore_tablet']),
+    'clues': lambda: paintings('mural', 'sketch_drawings'),
+    'temple': lambda: paintings('ch6_temple', 'ch6_shaft'),
+    'temple_tile': lambda: textures('temple_stone'),
+    'temple_props': temple_props,
+    'ascent': lambda: paintings('ch7_shaft', 'ch7_geothermal'),
+    'ascent_tile': lambda: textures('ascent_rock'),
+    'ascent_props': lambda: props('ascent_props', 2, 1, ['steam_vent', 'roots']),
+    'ending': lambda: paintings('surface_sunrise', 'friends_sunrise', 'photo_town', 'carving_four'),
 }
 
 

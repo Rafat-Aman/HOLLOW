@@ -23,6 +23,34 @@
     "width": 1536,
     "height": 1024
   },
+  "bg/ch4_town.jpg": {
+    "width": 1536,
+    "height": 1024
+  },
+  "bg/ch5_streets.jpg": {
+    "width": 1536,
+    "height": 1024
+  },
+  "bg/ch6_shaft.jpg": {
+    "width": 1024,
+    "height": 1536
+  },
+  "bg/ch6_temple.jpg": {
+    "width": 1536,
+    "height": 1024
+  },
+  "bg/ch7_geothermal.jpg": {
+    "width": 1536,
+    "height": 1024
+  },
+  "bg/ch7_shaft.jpg": {
+    "width": 1024,
+    "height": 1536
+  },
+  "bg/surface_sunrise.jpg": {
+    "width": 1536,
+    "height": 1024
+  },
   "bg/title.jpg": {
     "width": 1536,
     "height": 1024
@@ -57,6 +85,30 @@
     "frameHeight": 144,
     "frames": 3
   },
+  "chars/lizard_guard.png": {
+    "frameWidth": 144,
+    "frameHeight": 192,
+    "frames": 6
+  },
+  "chars/lizard_villager_a.png": {
+    "frameWidth": 128,
+    "frameHeight": 176,
+    "frames": 3
+  },
+  "chars/lizard_villager_b.png": {
+    "frameWidth": 128,
+    "frameHeight": 176,
+    "frames": 3
+  },
+  "chars/sketch.png": {
+    "frameWidth": 112,
+    "frameHeight": 128,
+    "frames": 4
+  },
+  "props/barrel.png": {
+    "width": 299,
+    "height": 367
+  },
   "props/bridge_plank.png": {
     "width": 512,
     "height": 162
@@ -65,9 +117,21 @@
     "width": 400,
     "height": 369
   },
+  "props/crate.png": {
+    "width": 334,
+    "height": 329
+  },
   "props/crystal_cluster.png": {
     "width": 398,
     "height": 407
+  },
+  "props/crystal_core.png": {
+    "width": 293,
+    "height": 504
+  },
+  "props/dial.png": {
+    "width": 502,
+    "height": 512
   },
   "props/footprints.png": {
     "width": 446,
@@ -76,6 +140,34 @@
   "props/glow_plant.png": {
     "width": 353,
     "height": 434
+  },
+  "props/hanging_cloth.png": {
+    "width": 467,
+    "height": 414
+  },
+  "props/lantern_post.png": {
+    "width": 152,
+    "height": 473
+  },
+  "props/lever_off.png": {
+    "width": 386,
+    "height": 512
+  },
+  "props/lever_on.png": {
+    "width": 386,
+    "height": 512
+  },
+  "props/lift_platform.png": {
+    "width": 512,
+    "height": 124
+  },
+  "props/lore_tablet.png": {
+    "width": 366,
+    "height": 453
+  },
+  "props/market_stall.png": {
+    "width": 425,
+    "height": 473
   },
   "props/monument.png": {
     "width": 276,
@@ -88,6 +180,10 @@
   "props/mushroom_giant_b.png": {
     "width": 352,
     "height": 512
+  },
+  "props/pressure_plate.png": {
+    "width": 512,
+    "height": 229
   },
   "props/raft.png": {
     "width": 512,
@@ -105,9 +201,21 @@
     "width": 96,
     "height": 81
   },
+  "props/roots.png": {
+    "width": 512,
+    "height": 434
+  },
   "props/stalactite.png": {
     "width": 353,
     "height": 512
+  },
+  "props/steam_vent.png": {
+    "width": 512,
+    "height": 287
+  },
+  "props/temple_door.png": {
+    "width": 512,
+    "height": 486
   },
   "props/tools.png": {
     "width": 418,
@@ -117,9 +225,33 @@
     "width": 266,
     "height": 508
   },
+  "story/carving_four.jpg": {
+    "width": 1536,
+    "height": 1024
+  },
   "story/collapse.jpg": {
     "width": 1536,
     "height": 1024
+  },
+  "story/friends_sunrise.jpg": {
+    "width": 1536,
+    "height": 1024
+  },
+  "story/mural.jpg": {
+    "width": 1536,
+    "height": 1024
+  },
+  "story/photo_town.jpg": {
+    "width": 1536,
+    "height": 1024
+  },
+  "story/sketch_drawings.jpg": {
+    "width": 1536,
+    "height": 1024
+  },
+  "tiles/ascent_rock.png": {
+    "width": 256,
+    "height": 256
   },
   "tiles/forest_floor.png": {
     "width": 256,
@@ -130,6 +262,14 @@
     "height": 256
   },
   "tiles/rock_crystal.png": {
+    "width": 256,
+    "height": 256
+  },
+  "tiles/temple_stone.png": {
+    "width": 256,
+    "height": 256
+  },
+  "tiles/town_stone.png": {
     "width": 256,
     "height": 256
   },

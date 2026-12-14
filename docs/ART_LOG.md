@@ -1,4 +1,4 @@
-# Hollow · A1 art log
+# Hollow · A1 and A2 art log
 
 All source paintings and sheets were generated with the built-in image generation tool. Raw paths are relative to `art/raw/`. Deliverables are relative to `public/assets/images/`. Each block records the complete prompt verbatim. Sheet entries share one prompt across the listed outputs.
 
@@ -373,4 +373,296 @@ Wide landscape 2:1 sprite sheet. Exactly TWO separate poses of the very SAME sma
 Hand-painted 2D video game art, stylized and slightly cartoonish like a modern indie adventure game. Soft painterly shading, clean readable shapes, gentle dark outlines on characters and props. Palette: muted earthy cave tones (umber, slate blue, moss) with bioluminescent teal/cyan and warm amber lantern light as accents. No text, no letters, no watermark, no UI, no frame or border.
 Side view, isolated on a perfectly flat solid #FF00FF magenta background, no cast shadow, no ground, no gradient, nothing touching the image edges. Never use magenta or pink in the subject itself.
 Edit the reference sprite sheet of the two poses of one glowing moth for a smooth animation. Keep the right-facing profile, markings, color, same scale and same horizontal row. Change wing angles for a much gentler flutter: both poses should have a pair of rounded upper wings AND a pair of rounded lower hindwings like a luna moth, with short swallowtail tips. Left pose lifts its upper wings straight up while lower wings hang well below the abdomen. Right pose sweeps its front wings down diagonally, folded over the hindwings, upper wing still a little above the back. The GOLD BODY must be centered vertically in BOTH silhouettes with the same distance from body to lowest wing tip. Both moths a little taller than wide. Keep the same side view and simple design readable at 64px, no decorative particles.
+```
+
+## A2 · Chapters 4–7 and epilogue
+
+The built-in image generator produced all A2 originals. Raw filenames refer to `art/raw/`. Other paths are relative to `public/assets/images/` unless marked `art/raw/`.
+
+### Lizard lineup reference
+
+1 attempt. Selected the four profiles for their distinct clothing, amber eyes and compact curled tails.
+
+1. `lizard_lineup.png` from `chars/friend_red.png`
+
+```text
+Hand-painted 2D video game art, stylized and slightly cartoonish like a modern indie adventure game. Soft painterly shading, clean readable shapes, gentle dark outlines on characters and props. Palette: muted earthy cave tones (umber, slate blue, moss) with bioluminescent teal/cyan and warm amber lantern light as accents. No text, no letters, no watermark, no UI, no frame or border.
+Side view, isolated on a perfectly flat solid #FF00FF magenta background, no cast shadow, no ground, no gradient, nothing touching the image edges. Never use magenta or pink in the subject itself.
+Wide landscape 2:1 lineup for Hollow. Match the reference explorer sprite's hand-inked outlines, warmth, compact proportions, painterly highlights and readable silhouettes. Draw only four individual upright humanoid lizard people standing, in one level row, full body pure right-facing profile. Very wide empty gutters between. Dignified expressive citizens with teal-green scales, sandy throat and belly, large amber eyes, small head frills, slender bodies, short tails that curl tightly up behind, sturdy feet, leather and woven clothing. Friendly faces, never monstrous. From left to right: (1) an attentive tall guard in carved slate stone-bead armour over dark indigo, holding a perfectly vertical long staff close in front topped with a small luminous cyan crystal lantern. (2) A kind merchant in a saffron woven shawl and deep rust tunic with a belt purse. (3) A quieter worker with a navy headwrap, cream sleeves, moss green apron and brown belt. (4) Sketch, a small young lizard nearly half the height, round head, huge curious amber eye, burnt orange and cream striped scarf, little brown satchel with charcoal sticks. Keep every silhouette narrow, twice as tall as wide; no humans.
+```
+
+### `chars/lizard_guard.png`
+
+1 attempt. The six poses keep the cyan lantern upright through the walk and finish with a raised palm.
+
+1. `lizard_guard.png` from `art/raw/lizard_lineup.png`
+
+```text
+Hand-painted 2D video game art, stylized and slightly cartoonish like a modern indie adventure game. Soft painterly shading, clean readable shapes, gentle dark outlines on characters and props. Palette: muted earthy cave tones (umber, slate blue, moss) with bioluminescent teal/cyan and warm amber lantern light as accents. No text, no letters, no watermark, no UI, no frame or border.
+Side view, isolated on a perfectly flat solid #FF00FF magenta background, no cast shadow, no ground, no gradient, nothing touching the image edges. Never use magenta or pink in the subject itself.
+Only one character from the lineup reference. Match the design, proportions, clothing and colors exactly in every cell. Dignified expressive humanoid lizard citizen. Animation sprite sheet, full body, all faces looking RIGHT in strict right-facing profile, identical scale, short curled tail, feet on level baseline per row. Generous clear horizontal and vertical magenta gutters, no dividers or particles. FIRST figure only, the tall stone-bead guard in indigo. Exactly SIX sprites, arranged THREE columns by TWO rows in a square canvas. In every pose retain the long vertical lantern staff in far hand, base at or a tad above boot sole level, cyan light contained in the lantern, top just above head. Top row left to right: idle standing as reference; walk contact near boot forward and near arm back; passing step near boot planted under body, far knee lifted. Bottom row: reverse contact far boot forward, near arm forward and near boot trailing; passing step near knee lifted, far boot planted; alert halt, eye wide, free hand raised flat in a stop gesture. Staff always upright close to body. Compact moderate strides.
+```
+
+### `chars/lizard_villager_a.png`
+
+1 attempt. The merchant’s gold fringe and belt pouch stay readable through both strides.
+
+1. `lizard_villager_a.png` from `art/raw/lizard_lineup.png`
+
+```text
+Hand-painted 2D video game art, stylized and slightly cartoonish like a modern indie adventure game. Soft painterly shading, clean readable shapes, gentle dark outlines on characters and props. Palette: muted earthy cave tones (umber, slate blue, moss) with bioluminescent teal/cyan and warm amber lantern light as accents. No text, no letters, no watermark, no UI, no frame or border.
+Side view, isolated on a perfectly flat solid #FF00FF magenta background, no cast shadow, no ground, no gradient, nothing touching the image edges. Never use magenta or pink in the subject itself.
+Only one character from the lineup reference. Match the design, proportions, clothing and colors exactly in every cell. Dignified expressive humanoid lizard citizen. Animation sprite sheet, full body, all faces looking RIGHT in strict right-facing profile, identical scale, short curled tail, feet on level baseline per row. Generous clear horizontal and vertical magenta gutters, no dividers or particles. SECOND figure only, kind merchant in golden fringed shawl and rust robe, earrings, brown pouch, leather shoes. Exactly THREE sprites in ONE ROW landscape 3:2. From left to right: standing idle as reference; clear forward walking stride with near boot in front and near arm back; opposite stride with near boot behind, far boot leading, near arm swinging forward. Gentle smile. Keep both walking poses narrow and upright.
+```
+
+### `chars/lizard_villager_b.png`
+
+1 attempt. Three consistent worker poses retain the headwrap and tool pocket.
+
+1. `lizard_villager_b.png` from `art/raw/lizard_lineup.png`
+
+```text
+Hand-painted 2D video game art, stylized and slightly cartoonish like a modern indie adventure game. Soft painterly shading, clean readable shapes, gentle dark outlines on characters and props. Palette: muted earthy cave tones (umber, slate blue, moss) with bioluminescent teal/cyan and warm amber lantern light as accents. No text, no letters, no watermark, no UI, no frame or border.
+Side view, isolated on a perfectly flat solid #FF00FF magenta background, no cast shadow, no ground, no gradient, nothing touching the image edges. Never use magenta or pink in the subject itself.
+Only one character from the lineup reference. Match the design, proportions, clothing and colors exactly in every cell. Dignified expressive humanoid lizard citizen. Animation sprite sheet, full body, all faces looking RIGHT in strict right-facing profile, identical scale, short curled tail, feet on level baseline per row. Generous clear horizontal and vertical magenta gutters, no dividers or particles. THIRD figure only, friendly worker in blue headwrap, olive apron with tools in its pocket, rolled cream sleeves, boots. Exactly THREE sprites in ONE ROW landscape 3:2. From left to right: standing idle as reference; walking stride with near boot forward, near arm swung back; opposite walking stride with near foot behind, far boot forward, near arm swinging forward. Keep both walking poses narrow and upright.
+```
+
+### `chars/sketch.png`
+
+1 attempt. The striped scarf, charcoal and open-handed wave read clearly at 124 px.
+
+1. `sketch.png` from `art/raw/lizard_lineup.png`
+
+```text
+Hand-painted 2D video game art, stylized and slightly cartoonish like a modern indie adventure game. Soft painterly shading, clean readable shapes, gentle dark outlines on characters and props. Palette: muted earthy cave tones (umber, slate blue, moss) with bioluminescent teal/cyan and warm amber lantern light as accents. No text, no letters, no watermark, no UI, no frame or border.
+Side view, isolated on a perfectly flat solid #FF00FF magenta background, no cast shadow, no ground, no gradient, nothing touching the image edges. Never use magenta or pink in the subject itself.
+Only one character from the lineup reference. Match the design, proportions, clothing and colors exactly in every cell. Dignified expressive humanoid lizard citizen. Animation sprite sheet, full body, all faces looking RIGHT in strict right-facing profile, identical scale, short curled tail, feet on level baseline per row. Generous clear horizontal and vertical magenta gutters, no dividers or particles. FOURTH figure only, Sketch, the small child with a round head, huge curious eye, orange and cream striped scarf, leather satchel with charcoal sticks, patched trousers. Exactly FOUR separate sprites in ONE ROW very wide 5:2 landscape. Left to right: smiling idle holding bag strap; walking with near foot forward, near arm back; walking with near foot back, near arm forward; joyfully waving with hand up beside face, mouth smiling open, both feet on ground. Short strides and narrow silhouettes.
+```
+
+### `bg/ch4_town.jpg`
+
+1 attempt. The grazer cart and fruit market lead into a single arch bridge and the twin crystal spires.
+
+1. `ch4_town.png` from `bg/title.jpg`, `art/raw/lizard_lineup.png`, `chars/grazer.png`
+
+```text
+Hand-painted 2D video game art, stylized and slightly cartoonish like a modern indie adventure game. Soft painterly shading, clean readable shapes, gentle dark outlines on characters and props. Palette: muted earthy cave tones (umber, slate blue, moss) with bioluminescent teal/cyan and warm amber lantern light as accents. No text, no letters, no watermark, no UI, no frame or border.
+Full-bleed background painting, slightly desaturated and lower contrast than sprites. Keep the bottom 20 percent a plain dark foreground silhouette in deep blue-black shadow with no important details. Layered atmospheric depth and expressive brush shapes.
+Landscape 1536x1024, 3:2. The breathtaking first reveal of Hollow's hidden civilization. High rocky overlook looking down across a bustling luminous underground town, with the richly brushed style, teal atmospheric perspective and immense ceiling heights of the first reference. The other references show the ordinary dignified lizard inhabitants and the pale, droop-eared, cyan-spotted deer-like grazers. A winding amber-lit market avenue climbs through curved terraces carved into dark rock around a blue underground stream, over a single carved arch bridge, towards a distinctive ancient stepped stone temple at upper center with a round bronze sun relief and twin luminous cyan spires. Intimate near terraces on both sides with beautiful houses shaped from thick mushroom stalks, russet and ochre mushroom roofs, warm round windows, carved spiral patterns and relief panels in the stone foundations. Colorful cloth awnings, crystal street lamps, strings of golden lanterns. Tiny but clearly visible upright clothed teal lizard families, workers, merchants with glowing fruit, and harnessed pale grazers pulling wooden carts in the nearer middle distance. Dense pockets of life alternating with open spaces of cool blue mist. Slender falls and massive stalactites far away. Keep all this activity in upper four fifths. No humans or foreground figures, no sky. Wonder and warmth, a place to live.
+```
+
+### `bg/ch5_streets.jpg`
+
+1 attempt. The empty lane preserves the temple sightline, with shadow between the pools of lamplight.
+
+1. `ch5_streets.png` from `art/raw/ch4_town.png`
+
+```text
+Hand-painted 2D video game art, stylized and slightly cartoonish like a modern indie adventure game. Soft painterly shading, clean readable shapes, gentle dark outlines on characters and props. Palette: muted earthy cave tones (umber, slate blue, moss) with bioluminescent teal/cyan and warm amber lantern light as accents. No text, no letters, no watermark, no UI, no frame or border.
+Full-bleed background painting, slightly desaturated and lower contrast than sprites. Keep the bottom 20 percent a plain dark foreground silhouette in deep blue-black shadow with no important details. Layered atmospheric depth and expressive brush shapes.
+Landscape 1536x1024. Same underground town as the reference, now at street level deep at night. New location and shot: side-on view across a quiet residential back lane for a stealth platformer. Several close mushroom-stalk houses with fluted ivory walls on slate stone bases, square spiral motifs carved into doorway arches, red-brown mushroom caps, round windows with shutters, wooden balconies. A narrow alley opening near the middle reveals distant waterfalls, the twin crystal spires and amber sun of the temple far away in mist. Long lengths of saffron, muted rust and deep teal woven cloth hung from overhead lines between balconies, small amber hanging lanterns, cyan crystal street lamps. Dim doorsteps, patches of moss, deep blue shadow pockets to slip between pools of light. Level horizontal cobblestone lane fades into plain darkness at bottom. No people, characters, silhouettes, creatures or vehicles anywhere.
+```
+
+### `tiles/town_stone.png`
+
+1 attempt. The staggered masonry repeats with matching edges and a few small patches of moss.
+
+1. `town_stone.png` from `bg/ch5_streets.jpg`
+
+```text
+Hand-painted 2D video game art, stylized and slightly cartoonish like a modern indie adventure game. Soft painterly shading, clean readable shapes, gentle dark outlines on characters and props. Palette: muted earthy cave tones (umber, slate blue, moss) with bioluminescent teal/cyan and warm amber lantern light as accents. No text, no letters, no watermark, no UI, no frame or border.
+Square 1024x1024 seamless repeating terrain texture for Hollow, full bleed orthographic straight-on; edges must continue perfectly on all four sides. Flat diffuse illumination, modest contrast, softly chipped bevels with gentle top light. No perspective, vignette, directional gradients, horizon, isolated objects or focal point.
+Close-up of rounded rectangular masonry like the worn foundation stones of the street reference. Four or five staggered courses, smoky slate with warm umber and ochre variation, small mossy flecks in the dark mortar. Softly faceted, readable shapes, few details. Only the bare masonry.
+```
+
+### `props/crate.png`, `props/barrel.png`, `props/market_stall.png`, `props/hanging_cloth.png`, `props/lantern_post.png`, `props/lore_tablet.png`
+
+1 attempt. All six cutouts retain their contours, including the tassels, fruit silhouettes and gaps under the awning.
+
+1. `town_props.png` from `bg/ch5_streets.jpg`
+
+```text
+Hand-painted 2D video game art, stylized and slightly cartoonish like a modern indie adventure game. Soft painterly shading, clean readable shapes, gentle dark outlines on characters and props. Palette: muted earthy cave tones (umber, slate blue, moss) with bioluminescent teal/cyan and warm amber lantern light as accents. No text, no letters, no watermark, no UI, no frame or border.
+Side view, isolated on a perfectly flat solid #FF00FF magenta background, no cast shadow, no ground, no gradient, nothing touching the image edges. Never use magenta or pink in the subject itself.
+Orthographic game prop sheet for Hollow with wide uninterrupted magenta gutters between cells. One complete self-contained sprite centered in each cell. Clear dark inked contours and strong readable silhouettes; contained light inside the shapes, no surrounding glow. No people, scenery or decorative marks outside the objects. Landscape 1536x1024, THREE columns by TWO rows, SIX separate items with equal square cells. Use the street reference for materials, motifs and colors. Top row left to right: (1) stout weathered wooden storage crate with diagonal brace and brass corners, (2) brown wooden barrel with dark iron hoops, (3) small complete wooden market stall, fringed rust cloth awning on two posts, counter piled with baskets of glowing amber and cyan fruits. Bottom row left to right: (4) a wide hanging screen of three overlapping woven fabric sheets in ochre, teal and russet hanging on one horizontal rope with knotted ends, long and opaque enough to hide behind, (5) tall freestanding slim bronze street post with bright faceted cyan crystal lantern on a square stone base like the reference, (6) upright rounded slate lore tablet with deeply carved pictographs of sun, mushroom and mountain, small moss on base.
+```
+
+### `story/mural.jpg`
+
+1 attempt. The ladder links the familiar sun temple to the forest above in one continuous relief.
+
+1. `mural.png` from `bg/ch4_town.jpg`, `props/lore_tablet.png`
+
+```text
+Hand-painted 2D video game art, stylized and slightly cartoonish like a modern indie adventure game. Soft painterly shading, clean readable shapes, gentle dark outlines on characters and props. Palette: muted earthy cave tones (umber, slate blue, moss) with bioluminescent teal/cyan and warm amber lantern light as accents. No text, no letters, no watermark, no UI, no frame or border.
+Full-bleed cinematic story panel for Hollow. Landscape 1536x1024, 3:2.
+Straight-on intimate view of an ancient stone mural in the town. Let the entire image be a single weathered bas-relief on cracked slate, lit warmly across the chisel marks, fine traces of ochre and turquoise pigment. It tells a very clear story in cross section: the lower world with mushroom houses and the stepped temple with twin spires from the town reference at bottom center. Directly above the temple, one unmistakable long narrow VERTICAL lift shaft with ladder-like rungs cut through layers of solid mountain to the surface. At top center a huge radiant golden sun, pine trees and birds on the sunlit surface. Strong simple pictographic shapes as in the tablet reference. Small hints of real moss and tiny glowing mushrooms in lower corners. No script or annotations, no humans.
+```
+
+### `story/sketch_drawings.jpg`
+
+1 attempt. All four charcoal people, temple, upward arrow and sun are distinct against the paper.
+
+1. `sketch_drawings.png`
+
+```text
+Hand-painted 2D video game art, stylized and slightly cartoonish like a modern indie adventure game. Soft painterly shading, clean readable shapes, gentle dark outlines on characters and props. Palette: muted earthy cave tones (umber, slate blue, moss) with bioluminescent teal/cyan and warm amber lantern light as accents. No text, no letters, no watermark, no UI, no frame or border.
+Full-bleed cinematic story panel for Hollow. Landscape 1536x1024, 3:2.
+A single very tactile rough tan fibrous sheet of paper filling the view, warmly lantern-lit on a dark wood table. Close-up of a SMALL CHILD'S clumsy, charming, very simple sooty black charcoal drawings with smudges and fingerprints. Exactly four little human stick figures with round heads and two legs each standing together on the left, one has a bun, another a beanie. A simple chunky stepped temple with two pointed towers and a round motif at lower right. A great big hand drawn wobbly arrow points straight UP from the temple toward a big naive round sun with rays in the upper right. All four elements unmistakable. Loose uneven lines, very few strokes, generous blank paper. A stub of charcoal at bottom edge. No other marks, no writing, no words, no hands, no color in the drawing itself.
+```
+
+### `bg/ch6_temple.jpg`
+
+1 attempt. Gears and pipes flank an open floor, with the town’s bronze sun high on the back wall.
+
+1. `ch6_temple.png` from `bg/ch4_town.jpg`
+
+```text
+Hand-painted 2D video game art, stylized and slightly cartoonish like a modern indie adventure game. Soft painterly shading, clean readable shapes, gentle dark outlines on characters and props. Palette: muted earthy cave tones (umber, slate blue, moss) with bioluminescent teal/cyan and warm amber lantern light as accents. No text, no letters, no watermark, no UI, no frame or border.
+Full-bleed background painting, slightly desaturated and lower contrast than sprites. Keep the bottom 20 percent a plain dark foreground silhouette in deep blue-black shadow with no important details. Layered atmospheric depth and expressive brush shapes.
+Landscape 1536x1024. Inside the ancient forbidden sun temple of the reference town. A huge dim machinery hall viewed side-on for a side-scrolling platformer. Centuries of dust, fractured slate flagstones. On left, massive interlocking bronze gears partially buried in carved basalt walls and arch supports with square spiral motifs. On right great patinated copper conduits and carved pillars. Back center, deep shadowy vaulted space, high round bronze sun relief like the temple facade catching one shaft of amber light in blue haze. A few tiny cyan crystals growing around the cold silent machinery. Strong masses and soft shadows with distant details lost in the mist. A sense of scale and sleeping power. Level dark floor. No people, animals, characters, switches, puzzle pieces or sky.
+```
+
+### `bg/ch6_shaft.jpg`
+
+1 attempt. Vertical guides leave a clear lift path against misty tiers of aqueducts.
+
+1. `ch6_shaft.png` from `bg/ch4_town.jpg`
+
+```text
+Hand-painted 2D video game art, stylized and slightly cartoonish like a modern indie adventure game. Soft painterly shading, clean readable shapes, gentle dark outlines on characters and props. Palette: muted earthy cave tones (umber, slate blue, moss) with bioluminescent teal/cyan and warm amber lantern light as accents. No text, no letters, no watermark, no UI, no frame or border.
+Full-bleed background painting, slightly desaturated and lower contrast than sprites. Keep the bottom 20 percent a plain dark foreground silhouette in deep blue-black shadow with no important details. Layered atmospheric depth and expressive brush shapes.
+PORTRAIT 1024 wide by 1536 high. View straight across an immense vertical ancient elevator shaft rising through a mountain. Cross section seen from the side for a vertical platform game. The lift is absent. Two long, parallel, perfectly vertical bronze lift guide rails at the left and right quarters run from the top edge down into darkness below. Leave a broad calm open central void between them, revealing misty teal depths, a receding tier of archways and a dim amber glow high above. Distant carved stone blocks with square spiral motifs like the reference temple and huge tarnished bronze cogwheels, chains, pipes, brackets and a few tiny amber lamps clustered mainly along outer walls. No platforms crossing the open space, no floor, no people, animals or characters.
+```
+
+### `tiles/temple_stone.png`
+
+1 attempt. The square spirals and bronze grooves repeat in even courses without edge breaks.
+
+1. `temple_stone.png` from `bg/ch4_town.jpg`
+
+```text
+Hand-painted 2D video game art, stylized and slightly cartoonish like a modern indie adventure game. Soft painterly shading, clean readable shapes, gentle dark outlines on characters and props. Palette: muted earthy cave tones (umber, slate blue, moss) with bioluminescent teal/cyan and warm amber lantern light as accents. No text, no letters, no watermark, no UI, no frame or border.
+Square 1024x1024 seamless repeating terrain texture for Hollow, full bleed orthographic straight-on; edges must continue perfectly on all four sides. Flat diffuse illumination, modest contrast, softly chipped bevels with gentle top light. No perspective, vignette, directional gradients, horizon, isolated objects or focal point.
+Ancient temple masonry. Massive, precise, rectangular dark blue-grey basalt blocks with narrow deep joints in four even horizontal courses. Weathered bevels, a few fine cracks, occasional subtle incised square spirals on the faces like those of the temple in the reference, muted bronze inlay in a few grooves. Distinct from rustic village cobblestone. Only stonework.
+```
+
+### `props/lever_off.png`, `props/lever_on.png`, `props/pressure_plate.png`
+
+1 attempt. Both 386×512 lever mounts align, with the handle up for off and down for on. The low plate has a single diamond.
+
+1. `temple_controls.png` from `bg/ch6_temple.jpg`
+
+```text
+Hand-painted 2D video game art, stylized and slightly cartoonish like a modern indie adventure game. Soft painterly shading, clean readable shapes, gentle dark outlines on characters and props. Palette: muted earthy cave tones (umber, slate blue, moss) with bioluminescent teal/cyan and warm amber lantern light as accents. No text, no letters, no watermark, no UI, no frame or border.
+Side view, isolated on a perfectly flat solid #FF00FF magenta background, no cast shadow, no ground, no gradient, nothing touching the image edges. Never use magenta or pink in the subject itself.
+Orthographic game prop sheet for Hollow with wide uninterrupted magenta gutters between cells. One complete self-contained sprite centered in each cell. Clear dark inked contours and strong readable silhouettes; contained light inside the shapes, no surrounding glow. No people, scenery or decorative marks outside the objects. Very wide 3:1 landscape, THREE square cells in one horizontal row. Ancient temple machinery matching bronze and slate in reference. Left and middle cells are exactly the same wall-mounted bronze lever in two different states, IDENTICAL fixed upright rectangular chamfered slate backplate with four bronze bolts and central bronze pivot hub, identical height and width. The lever handle fits entirely within this backplate. LEFT cell OFF, short bronze arm from center pointing straight UP to 12 o'clock with round amber knob near top of backplate. MIDDLE cell ON, rotate only the bronze arm 180 degrees pointing straight DOWN to 6 o'clock, same amber knob near bottom of backplate. Keep base unchanged. RIGHT cell is a single low wide stone pressure plate for the floor, slightly raised top slab with a simple engraved bronze diamond glyph recessed in it, seen from slightly above, bronze brackets beneath. No other objects.
+```
+
+### `props/dial.png`, `props/crystal_core.png`, `props/lift_platform.png`, `props/temple_door.png`
+
+1 attempt. The dial has six pictographs, the core has open ribs, the platform has a level deck and the gate repeats the hall’s bronze sun.
+
+1. `temple_props.png` from `bg/ch6_temple.jpg`
+
+```text
+Hand-painted 2D video game art, stylized and slightly cartoonish like a modern indie adventure game. Soft painterly shading, clean readable shapes, gentle dark outlines on characters and props. Palette: muted earthy cave tones (umber, slate blue, moss) with bioluminescent teal/cyan and warm amber lantern light as accents. No text, no letters, no watermark, no UI, no frame or border.
+Side view, isolated on a perfectly flat solid #FF00FF magenta background, no cast shadow, no ground, no gradient, nothing touching the image edges. Never use magenta or pink in the subject itself.
+Orthographic game prop sheet for Hollow with wide uninterrupted magenta gutters between cells. One complete self-contained sprite centered in each cell. Clear dark inked contours and strong readable silhouettes; contained light inside the shapes, no surrounding glow. No people, scenery or decorative marks outside the objects. Square canvas. Exactly FOUR sprites, TWO columns TWO rows in equal cells, front elevations for side scrolling. Match the temple reference. TOP LEFT a round stone puzzle dial, bronze central pointer on axle, around rim distinct large carved pictograms of sun, moon, star, diamond, leaf and mountain, no writing. TOP RIGHT a single handheld power core, one luminous faceted cyan crystal surrounded by an open antique bronze cage with thick curved vertical ribs and a little carrying loop. BOTTOM LEFT a very wide thin horizontal elevator platform, a heavy level slate slab with bronze trim, gear housings under each end, one blue inset gem, flat walkable top, four times wider than tall, no supports or rails. BOTTOM RIGHT heavy carved closed temple double gate, tall stone arch with square spiral carvings, solid dark stone doors with bronze sun seal over vertical seam. No gaps between doors.
+```
+
+### `bg/ch7_shaft.jpg`
+
+1 attempt. Hanging roots and daylight mark the top of the open natural shaft.
+
+1. `ch7_shaft.png` from `bg/ch1_entrance.jpg`
+
+```text
+Hand-painted 2D video game art, stylized and slightly cartoonish like a modern indie adventure game. Soft painterly shading, clean readable shapes, gentle dark outlines on characters and props. Palette: muted earthy cave tones (umber, slate blue, moss) with bioluminescent teal/cyan and warm amber lantern light as accents. No text, no letters, no watermark, no UI, no frame or border.
+Full-bleed background painting, slightly desaturated and lower contrast than sprites. Keep the bottom 20 percent a plain dark foreground silhouette in deep blue-black shadow with no important details. Layered atmospheric depth and expressive brush shapes.
+Tall PORTRAIT 1024x1536. A narrow rugged natural vertical tunnel climbing toward a faint slit of pearly dawn light at the very top. Side-on view for a vertical climbing game, a long uncluttered central column of deep hazy blue air, flanked by asymmetrical craggy walls of broken layered slate and umber rock. Tangled woody tree roots twist down into the upper third, a few tendrils with new green leaves in the weak light. Glints on trickles of water and tiny patches of moss, one or two small glowing cyan mushrooms tucked at the sides. Painterly facets and foliage as in reference, much darker, breathless but hopeful. No structures, people, animals, machinery, rails or platforms.
+```
+
+### `bg/ch7_geothermal.jpg`
+
+1 attempt. Warm plumes break through the blue mist beyond the shaded ridge.
+
+1. `ch7_geothermal.png` from `bg/title.jpg`
+
+```text
+Hand-painted 2D video game art, stylized and slightly cartoonish like a modern indie adventure game. Soft painterly shading, clean readable shapes, gentle dark outlines on characters and props. Palette: muted earthy cave tones (umber, slate blue, moss) with bioluminescent teal/cyan and warm amber lantern light as accents. No text, no letters, no watermark, no UI, no frame or border.
+Full-bleed background painting, slightly desaturated and lower contrast than sprites. Keep the bottom 20 percent a plain dark foreground silhouette in deep blue-black shadow with no important details. Layered atmospheric depth and expressive brush shapes.
+Landscape 1536x1024. Vast natural geothermal chamber, shadowy fluted volcanic rock pillars looming out of swirling muted slate blue haze. Brilliant but localized orange glow shining upward from hidden fissures in the middle distance, illuminating the underside of several distinct curling plumes of hot steam, sulfur-ochre mineral crust and tiers of steaming turquoise mineral pools. A few small cool glints on the deep blue cave ceiling. Dramatic diagonal flow and a feeling of urgency, soft edges in the mist, uncluttered center. All illuminated vents and pools are above the bottom fifth, behind a black foreground ridge. No flames, characters, buildings, machinery, vegetation or daylight. Use the reference for brushwork and scale only.
+```
+
+### `tiles/ascent_rock.png`
+
+1 attempt. The dark fractured bedrock and orange seams repeat cleanly in both directions.
+
+1. `ascent_rock.png`
+
+```text
+Hand-painted 2D video game art, stylized and slightly cartoonish like a modern indie adventure game. Soft painterly shading, clean readable shapes, gentle dark outlines on characters and props. Palette: muted earthy cave tones (umber, slate blue, moss) with bioluminescent teal/cyan and warm amber lantern light as accents. No text, no letters, no watermark, no UI, no frame or border.
+Square 1024x1024 seamless repeating terrain texture for Hollow, full bleed orthographic straight-on; edges must continue perfectly on all four sides. Flat diffuse illumination, modest contrast, softly chipped bevels with gentle top light. No perspective, vignette, directional gradients, horizon, isolated objects or focal point.
+Close-up of tightly interlocked, jagged natural volcanic bedrock in large irregular angular shapes, fractured dark umber and charcoal slate planes, small rusty orange mineral seams and sparse tiny flecks of warm ochre on a few edges. Broad facets, easy to read at small size. No bricks or manmade marks, no vegetation.
+```
+
+### `props/steam_vent.png`, `props/roots.png`
+
+1 attempt. The crusted vent has a clear opening and the gaps between the roots key cleanly.
+
+1. `ascent_props.png`
+
+```text
+Hand-painted 2D video game art, stylized and slightly cartoonish like a modern indie adventure game. Soft painterly shading, clean readable shapes, gentle dark outlines on characters and props. Palette: muted earthy cave tones (umber, slate blue, moss) with bioluminescent teal/cyan and warm amber lantern light as accents. No text, no letters, no watermark, no UI, no frame or border.
+Side view, isolated on a perfectly flat solid #FF00FF magenta background, no cast shadow, no ground, no gradient, nothing touching the image edges. Never use magenta or pink in the subject itself.
+Orthographic game prop sheet for Hollow with wide uninterrupted magenta gutters between cells. One complete self-contained sprite centered in each cell. Clear dark inked contours and strong readable silhouettes; contained light inside the shapes, no surrounding glow. No people, scenery or decorative marks outside the objects. Wide landscape 2:1. Exactly TWO separate objects in one row. LEFT a squat, wide, natural geothermal steam vent formed from dark jagged volcanic rocks around one clearly visible oval opening with a deep amber interior, encrusted with thick deposits of pale golden sulfur crystals and chalky mineral rims. No steam plume or smoke, those are animated separately. RIGHT an organic tangle of thick twisted dark brown hanging tree roots, several tapering branches dangle downward at varied lengths from a knotted woody crown with hints of green moss and a few fresh leaves. Readable stout roots with clear negative space between hanging tips, no stray hairlines. Entire silhouettes inside image, large magenta gap in the middle.
+```
+
+### `bg/surface_sunrise.jpg`
+
+1 attempt. The ledge looks out across a river and misty pine valley, with a dark lower fifth for gameplay.
+
+1. `surface_sunrise.png` from `bg/ch1_entrance.jpg`
+
+```text
+Hand-painted 2D video game art, stylized and slightly cartoonish like a modern indie adventure game. Soft painterly shading, clean readable shapes, gentle dark outlines on characters and props. Palette: muted earthy cave tones (umber, slate blue, moss) with bioluminescent teal/cyan and warm amber lantern light as accents. No text, no letters, no watermark, no UI, no frame or border.
+Full-bleed background painting, slightly desaturated and lower contrast than sprites. Keep the bottom 20 percent a plain dark foreground silhouette in deep blue-black shadow with no important details. Layered atmospheric depth and expressive brush shapes.
+Landscape 1536x1024. The emotional homecoming, view out through a wide split in a mountainside high above an enormous pine forest at sunrise. Match the first chapter's hand-brushed rocks, moss and firs in the reference, now from a great height looking far across open space. Sheer dark rock at left and right edges, a few leaves catching the sun, a level rocky lip in front. Most of the image opens out to a vast sea of green pine canopy, a small silver river glinting through banks of warm morning mist between layers of receding blue ridges, a newly risen golden disk just right of center, peach and pale apricot clouds fading to clear pale blue overhead. Light shafts sweep across the valley. Luminous, tender and quiet. No characters, people or animals, no buildings, no mushrooms.
+```
+
+### `story/friends_sunrise.jpg`
+
+1 attempt. All four muddy explorers laugh in rear view, with Mira’s clips, Jonah’s camera, Tess’s rope and Kai’s pack visible.
+
+1. `friends_sunrise.png` from `art/raw/lineup.png`, `bg/surface_sunrise.jpg`
+
+```text
+Hand-painted 2D video game art, stylized and slightly cartoonish like a modern indie adventure game. Soft painterly shading, clean readable shapes, gentle dark outlines on characters and props. Palette: muted earthy cave tones (umber, slate blue, moss) with bioluminescent teal/cyan and warm amber lantern light as accents. No text, no letters, no watermark, no UI, no frame or border.
+Full-bleed cinematic story panel for Hollow. Landscape 1536x1024, 3:2.
+The four young adult caver friends from the first reference, seen FROM BEHIND, sitting shoulder to shoulder on the rocky mountainside ledge in the second reference. Show the same sunrise, misty pine valley, river and peach clouds. Camera just behind them, a little closer, sitting figures occupy lower two thirds, iconic back silhouettes rim-lit by warm sunlight. Exactly FOUR friends in this order left to right: Mira with warm brown skin, dark curly hair in a high bun, red rain jacket, small backpack with carabiners. Tall lanky Jonah in blue hoodie, gray beanie, camera on a neck strap. Tess in mustard-yellow windbreaker, short blond bob, coiled blue climbing rope over one shoulder. Stocky Kai with backwards tan cap, olive field vest over grey shirt, large hiking pack with rolled blue bedroll. Each has an unlit headlamp on a dark strap. Match the original faces, hair and clothing. Clearly sitting down on the stone, resting, exhausted and dirty with mud streaks all over clothes and packs. Their backs are to us, turning heads sideways toward one another just enough to glimpse laughter in profile, shoulders shaking with delighted relief. Natural candid body language, friendships and warmth, no one looking at camera. No other figures. Fill bottom edge with textured rocks and boots, no blank area.
+```
+
+### `story/photo_town.jpg`
+
+1 attempt. Blur and lantern glare soften the edges while the arch, temple and carved wall remain clear.
+
+1. `photo_town.png` from `bg/ch4_town.jpg`
+
+```text
+Hand-painted 2D video game art, stylized and slightly cartoonish like a modern indie adventure game. Soft painterly shading, clean readable shapes, gentle dark outlines on characters and props. Palette: muted earthy cave tones (umber, slate blue, moss) with bioluminescent teal/cyan and warm amber lantern light as accents. No text, no letters, no watermark, no UI, no frame or border.
+Full-bleed cinematic story panel for Hollow. Landscape 1536x1024, 3:2.
+An imperfect handheld photograph taken hurriedly in low light within this painted world. Use the reference town exactly, preserving its landmarks and architecture. Recompose from much closer to the left mushroom house: off-level by a noticeable 7 degrees, slightly soft motion blur near the edges, grain in the shadows, some overexposed glowing lanterns, a dark blurred leaf intruding from one corner. Keep the same stepped temple with bronze sun disk and twin cyan spires high at right, carved arch bridge over turquoise stream, warm mushroom homes and market full of tiny clothed teal lizard folk. In the left foreground clearly include the stone foundation of a nearby mushroom house with a warm circular window, and below that a worn relief band carved directly into the stone between square spirals: a small ancient pictograph of FOUR tiny human hikers in a row walking right into an arched cave. This carving takes up only about a quarter of the width of the photo, a detail to be discovered later. The photo fills the entire canvas. No camera overlay, no viewfinder, no paper margins, no timestamps, no actual humans.
+```
+
+### `story/carving_four.jpg`
+
+1 attempt. The close-up repeats the flanking spirals and reveals four distinct headlamps aimed toward the cave.
+
+1. `carving_four.png` from `story/photo_town.jpg`
+
+```text
+Hand-painted 2D video game art, stylized and slightly cartoonish like a modern indie adventure game. Soft painterly shading, clean readable shapes, gentle dark outlines on characters and props. Palette: muted earthy cave tones (umber, slate blue, moss) with bioluminescent teal/cyan and warm amber lantern light as accents. No text, no letters, no watermark, no UI, no frame or border.
+Full-bleed cinematic story panel for Hollow. Landscape 1536x1024, 3:2.
+Extreme close-up of just the ancient carving on the bottom left building in this reference photo. The old weathered stone relief fills the ENTIRE view. Straight-on macro view of a cracked, pitted ochre-grey stone block, square spiral carvings at either end, tufts of moss, warm grazing lamplight and deep chiseled shadows. In the center, EXACTLY FOUR very distinct simplified ancient carved human figures in a single row with backpacks and boots walking to the RIGHT entering one dark arched cave with hanging stalactites. The crucial detail now visible: EACH of the FOUR humans has a very clear round bright golden lamp set on a band on their forehead, each projecting a small carved fan of golden light forward to the right. All four lights distinct. Figures are worn petroglyphs incised into stone, shallow and stylized like the reference carving, not living figures. Preserve the great age of the carving. No view of the town, no living beings, no writing.
 ```

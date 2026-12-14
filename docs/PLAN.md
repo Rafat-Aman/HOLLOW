@@ -1,106 +1,117 @@
-# HOLLOW: implementation plan
+# HOLLOW: implementation plan (3D)
 
-Source of truth for the story: `HOLLOW_Storyline.md`. Asset contract: `docs/ASSETS.md`.
+Source of truth for the story: `HOLLOW_Storyline.md`. Asset contract: `docs/ASSETS.md`. The earlier 2D Phaser prototype is in git history (commit `fe26a06`); the 3D rebuild replaces it.
 
 ## 1. Key decisions
 
 | Topic | Decision | Why |
 |---|---|---|
-| Engine | Phaser 3.90.x + TypeScript (strict), Vite | Fast to iterate, testable in a desktop browser, well-known API |
-| Android | Capacitor (latest), landscape, fullscreen | Wraps the web build into an APK with the installed SDK |
-| View | 2D side-view platformer, darkness + light overlay | Fits caves, descent, climbing, the vertical final ascent and side-view stealth |
-| Party | Always 4 friends. Each slot is local, remote or bot | Solo play works, co-op fills slots with people |
-| Co-op mechanics | "Co-op points" (plates, levers, boosts, raft) with N slots; bots auto-fill free slots when a human engages | Cooperation matters, and solo stays playable |
-| Stealth | Guards with vision cones and a detection meter; hiding spots; thrown pebbles distract | Suspense without combat |
-| Failure | Respawn the party at the last checkpoint (fade out/in). No health, no combat | Casual tone |
-| Multiplayer | Node `ws` relay with 4-letter room codes; host-authoritative world, each client owns its avatar | Simple, no NAT punching, can run on a LAN PC or any VPS |
-| Art | Codex image generation, processed (chroma key, trim, slice) by Python/PIL scripts in `tools/art/` | One consistent painted style |
-| Audio | CC0/CC-BY music and SFX, downloaded and credited | Licence-safe |
+| Engine | **Three.js** + TypeScript (strict), Vite | Keeps the working TS/Capacitor/Android pipeline, testable headless and on the emulator |
+| Physics | **Rapier** (`@dimforge/rapier3d-compat`), fixed 60 Hz step, render interpolation | Fast WASM physics with joints for ragdolls, grabs and wobbly bridges |
+| Android | Capacitor 8, landscape, fullscreen | Already working (APK built and run in P1) |
+| View | Third-person, free-look orbit camera with wall collision | User choice; usual mobile adventure setup |
+| World | Each chapter = 2–4 **bounded open areas** (about 60–140 m across). Edges held by natural barriers, then deterrents, then invisible walls | Free roaming without a huge world |
+| Characters | **Procedural cute 3D characters** built from primitives (bean body, big head, stubby limbs, mitten hands), face expressions from a generated texture atlas, accessories per friend | Real 3D, consistent cute style, and primitives make ragdolls and wobble physics robust |
+| Feel | **Goofy physics**: springy procedural animation, ragdoll tumbles, grab/carry/throw friends, emotes, shouts | Friends enjoy messing around; the same verbs solve co-op traversal and puzzles |
+| Party | Always 4 friends. Each is local, remote or bot | Solo works, co-op fills slots with people |
+| Failure | No health, no combat. Falling into chasms or deep currents, or being caught: goofy "poof", party respawns at the checkpoint | Casual tone |
+| Multiplayer | Node `ws` relay, 4-letter rooms; **host simulates physics**, guests send inputs and predict their own character | Grab/throw between players needs one authority |
+| Art | Codex image generation for textures, face atlases, decals, foliage billboards, skies, story panels, UI; the painted 2D backgrounds become chapter cards and loading art | Reuses the art already made |
+| Audio | CC0/CC-BY music and SFX (done, `docs/CREDITS.md`); music streamed, SFX buffered, positional sounds in 3D | Licence-safe, low memory |
 
 ## 2. Repository layout
 
 ```
-HOLLOW_Storyline.md
-docs/        TASK.md PLAN.md ASSETS.md LEVELS.md CREDITS.md ART_LOG.md
-index.html  vite.config.ts  tsconfig.json  package.json  capacitor.config.ts
 src/
-  main.ts                 Phaser config, scale (logical height 720, width follows aspect, 1280..1680)
-  config.ts               constants: TILE=48, gravity, speeds, depths
-  assets/manifest.ts      every asset key -> path (mirrors docs/ASSETS.md); missing files fall back to generated placeholders
-  scenes/                 Boot, Preload, Title, Lobby, ChapterCard, Game, Epilogue, Credits, Settings, PauseOverlay
-  game/
-    Friend.ts             party member entity (run, jump, climb, crouch, hide, ride, hang)
-    controllers/          InputSource interface; TouchInput, KeyboardInput, BotController, RemoteInput
-    Level.ts              ASCII map -> solids, one-way platforms, ladders, water, hazards, entity anchors
-    entities/             PhotoSpot, Collectible, Examine, Checkpoint, Exit, Lever, PressurePlate, BoostSpot,
-                          Door/Gate, FallingRock, CrumblePlatform, MovingPlatform, Raft, Guard, Villager,
-                          Creature, HidingSpot, Pebble, SteamVent, RisingWater, Sketch (the lizard child)
-    systems/              Lighting, Captions/Bubbles, Objectives, Stealth, CameraDirector, Audio, Save,
-                          PhotoAlbum, Script (async scripted sequences), WorldEvents (broadcastable)
-  chapters/               ch1.ts .. ch7.ts, epilogue.ts  (data + scripts; format documented in docs/LEVELS.md)
-  ui/                     TouchControls, HUD, menu widgets
-  net/                    protocol.ts (shared with server), NetClient, Session (host/guest), snapshot interpolation
-server/                   relay (Node 22, ws, TypeScript run via tsx), Dockerfile, README
-tools/art/                image post-processing scripts (Python 3 + PIL)
-art/raw/                  untouched generated images (kept for re-processing)
-public/assets/images/     processed images (owned by the art lane)
-public/assets/audio/      music + sfx (owned by the audio lane)
-android/                  Capacitor project
+  main.ts                 boot: renderer, physics init (await RAPIER.init()), scene manager, DOM UI
+  config.ts               constants: physics step, speeds, camera, quality presets
+  core/                   Loop (fixed step + interpolation), SceneManager, Input (touch/keyboard/mouse), Assets, Quality
+  render/                 Renderer setup, materials (toon ramp, outline hull), Lighting (headlamps, light budget), Sky/Fog, BlobShadow, Particles, Decals
+  physics/                World wrapper, collision groups, queries (ray/shape casts), Ragdoll
+  characters/             Rig (procedural mesh + bones), Face (atlas expressions), Animator (procedural poses + springs),
+                          Character (controller, states), Friend (accessories per friend), Lizard (guards, villagers, Sketch)
+  controllers/            InputSource; LocalInput (touch + keyboard), BotController (breadcrumbs), RemoteInput (P5)
+  social/                 Grab/Carry/Throw, Emotes (wave, point, high-five, dance, sit, shout, flop, headlamp), Pings
+  world/                  Area (build + boundaries + deterrents), kit/ (terrain, cave shell, rocks, crystals, mushrooms,
+                          water, waterfall, bridge, stairs, buildings, machinery, foliage), entities/, Triggers
+  game/                   Game (area lifecycle), Party, Script (ScriptContext, WorldEvents), Stealth (P3), Save, Audio, PhotoAlbum
+  chapters/               ch1.ts .. ch7.ts, epilogue.ts (data + scripts; format in docs/LEVELS.md)
+  ui/                     DOM HUD, touch controls, emote wheel, menus, bubbles, captions, chapter cards
+  net/                    protocol.ts (shared with server), NetClient, Session (P5)
+server/                   relay (Node 22, ws, tsx), Dockerfile, README (P5)
+tools/art/  tools/audio/  art/raw/  public/assets/{images,audio}/  android/
 ```
 
-## 3. Core systems (behaviour the code must have)
+## 3. Core systems
 
-- **Scale/input.** Landscape. Logical height 720; width adapts to the device aspect. Touch: floating stick in the left 40% of the screen; right side has Jump (large), Interact (icon changes with context: hand, camera, lever, hide), Crouch (toggle) and Action (photo or throw pebble when available). Pause button top-left. Keyboard: arrows/WASD, Space, E, C, Q, Esc. Haptics on Android for jumps landing hard, being spotted, rumbles.
-- **Friend movement.** Arcade physics. Run, variable-height jump with coyote time and jump buffering, ladders/vines/climb walls (`H`), crouch (smaller hitbox, slower, quieter), shallow water slows, deep water/chasm = respawn. Animations from frame strips (see ASSETS.md); if a strip has only one frame, animate procedurally (bob, squash, lean).
-- **Bots.** Follow the leader (nearest human) with a spacing offset; jump when blocked or when the target is higher; climb ladders toward the target; mimic crouch; teleport next to the leader if stuck for 3 s or more than 1.5 screens away (out of the camera's view only). Bots fill co-op point slots automatically. Bots are excluded from stealth detection.
-- **Lighting.** Darkness overlay (half-resolution RenderTexture) per area (`darkness` 0..0.95). Light sources erase it with a soft radial brush: each friend's headlamp, crystals, glow plants, torches, guard lanterns, daylight zones. Glow plants brighten when touched.
-- **Captions.** Speech bubbles over a friend's head for short chatter; centred narration line for thoughts and examine text; chapter cards. Keep scripted dialogue short and sparse (storyline principle). Friends have default names (Mira, Jonah, Tess, Kai) that players can rename.
-- **Scripts.** Chapters define triggers (enter region, interact, flag set) that run async scripts through a `ScriptContext` (`caption`, `bubble`, `wait`, `shake`, `panCamera`, `spawn`, `setObjective`, `setFlag`, `playMusic`, `sfx`, `panel` (full-screen story image), `fade`, `gotoArea`, `checkpoint`). Every world-changing call goes through `WorldEvents` so the host can broadcast it to guests.
-- **Stealth.** Guards patrol waypoints with a lantern and a vision cone (drawn as a translucent wedge). A visible friend in the cone with line of sight raises a shared detection meter (faster when close or lit, slower when crouched). Full meter: "Spotted!", fade, respawn at checkpoint. Hiding spots make a friend invisible while crouched inside. Pebbles make noise; guards nearby walk to the noise, look around, return. Villagers who see you shriek, which sends the nearest guard to investigate.
-- **Collectibles and photos.** Rocks and lore items per chapter. Photo spots: Action takes a photo (flash, shutter sound, the shot is stored by id). The epilogue shows the photos you took.
-- **Save.** `localStorage['hollow.save.v1']`: unlocked chapters, best collectibles per chapter, photos taken, settings (music/sfx volume, control size, haptics, nickname, server URL).
-- **Audio.** Music per area with crossfade; SFX helper with small random pitch variation; ambient loops per area.
-- **Performance.** 60 fps target on mid-range phones: pooled particles, half-res lighting, textures under 2048 px, no per-frame allocations in hot loops.
+### Look and performance
+- Stylised, cosy look: toon-ramp or Lambert materials with generated textures, soft fog (`FogExp2`) for cave depth and darkness, hemisphere fill light, an inverted-hull outline on characters and key props, **blob shadows** (no shadow maps), emissive crystals/mushrooms/plants with sprite glow halos.
+- Lights: one headlamp `SpotLight` per friend plus at most 4 nearby point lights chosen each frame from the area's light sources (the rest stay emissive only).
+- Budgets per frame: ≤ 150 draw calls (instancing for rocks, crystals, stalactites, mushrooms, foliage; merged static terrain), ≤ 150k visible triangles, textures ≤ 1024 px, pixel ratio capped by the quality setting (Low 1.0 / Medium 1.5 / High 2.0), physics bodies sleep. Target 60 fps on a mid-range phone; ≥ 30 fps on the emulator.
 
-## 4. Chapters (summary; details in docs/LEVELS.md once written)
+### Characters and goofy physics
+- **Body**: a dynamic Rapier capsule kept upright (rotations locked) and driven by velocity steering: acceleration, ground friction, limited air control, coyote time, jump buffering, step-up on small ledges, slope limit, swimming in water volumes (slow cute doggy-paddle, can't sink), sneak (crouch: slower, quieter, lower).
+- **Rig**: procedural mesh hierarchy (pelvis, chest, head, upper/lower arms, hands, legs, feet) of rounded primitives; big head with a face plane using the expression atlas (neutral, blink, happy, laugh, surprised, scared, determined, dizzy, sleepy). Friends wear their accessories (see ASSETS.md). Everyone wears a headlamp.
+- **Animator**: procedural walk/run (phase-driven leg and arm swing), idle breathing and look-around, spring-damped head and hand wobble, squash and stretch on jump and landing, lean into turns, arm flail in free fall, sneaking pose, swimming, climbing/hanging, carried wiggle, emote poses. Blink randomly; the face reacts to events (scared when falling, happy when high-fiving, dizzy after a tumble).
+- **Ragdoll**: on Flop, a fall above about 4 m, being thrown, or a sprint collision with another friend, the capsule is swapped for a 6-body ragdoll (torso, head, arms, legs; spherical joints with limits) seeded with the current pose and velocity. After it settles (or after about 2.5 s) the friend pops back up with a shake-off animation. Ragdolls never hurt anyone.
 
-Each chapter is 2–4 areas, about 4–8 minutes solo, with a checkpoint every area.
+### Social mechanics (cute, and used by the levels)
+| Verb | What it does | Level use |
+|---|---|---|
+| **Grab** (hold) | Grab a nearby friend (hand or backpack), a grabbable object (rock, crate, crystal core, raft rope) or a ledge edge. Physics joint while held | Pull a friend up a ledge, chain across a current, carry puzzle objects, hang and mantle |
+| **Carry and throw** | Grab a friend while they are idle or crouched to lift them overhead (they wiggle and can break free with Jump). Release with Throw to toss them in the camera direction | Throw a friend onto a high ledge; they then grab and pull the others up |
+| **Flop** | Voluntary ragdoll | Tumble down slopes, play dead to fool a guard who only glances, comedy |
+| **Emotes** | Wave, point (places a ping marker everyone sees), high-five (two friends emote facing each other: synced slap, sparkle, sound), dance, sit, headlamp on/off | Communication without voice; headlamp off helps stealth |
+| **Shout** | "HEY!" with an echo in caves; calls bots to you | Answer the distant voices (Ch2); distraction in stealth, but it alerts nearby guards |
+| **Photo** | Raise the camera anywhere; friends near the shot auto-pose; saves a small JPEG of the real frame to the album | Collectible photo spots; the epilogue reviews your own photos |
+| **Bump** | Sprinting into a friend knocks both over | Comedy |
 
-1. **Just a weekend trip.** Daylit cave mouth, tutorial prompts (move, jump, climb, crouch, interact, photo), collect rocks, photo spots, stepping stones across a stream, joking bubbles. Carved smooth wall → rumble, shake, dust, ceiling collapse seals the way back; a new passage opens downward. Objective: find another way out.
-2. **The descent.** Huge caverns, waterfall, crystals that light the way, wooden bridges (one breaks), boost ledges, falling stalactites. Clues to examine: strange footprints, bridges, carvings, extinguished torches, recently used tools. Compass HUD spins. Distant voices: the friends shout back and the voices stop.
-3. **The world beneath.** Crouch-squeeze through a narrow tunnel, then the reveal of the mushroom forest with its mineral "night sky". Glow plants, harmless creatures (grazers flee, glow moths), lizard-people monuments to examine. Raft across the lake (speed grows with the number of friends paddling). Smoke above the trees; objective: head toward the smoke.
-4. **The hidden civilization.** Overlook with a slow pan over the living town. Mural of the vertical passage to the surface. Scripted scene: guards capture a wandering grazer. The friends decide to stay hidden. First light stealth: descend a cliff path past lantern patrols.
-5. **Strangers in the streets.** Drainage tunnel entry; rooftops, alleys, market, storage rooms; guards, villagers, hiding spots, pebbles. Lore tablets: "The Burning World" myth, the transport system, the sealed temple. Storage room: the young lizard (nicknamed **Sketch**) finds them, brings food and communicates through drawings (story panel). Sketch leads them along a forgotten route to the temple; tension drops during the meeting.
-6. **The forbidden temple.** Puzzles: four pressure plates that must be held together; dials aligned to symbols found on murals; two crystal cores carried to sockets plus a simultaneous double lever. The machine starts, bells ring, guards rush in: chase to the lift. The lift rises, then breaks halfway.
-7. **The final ascent.** Vertical climb: crumbling stairs, a river current, timed steam vents, rising water from below, one scripted slip where a friend hangs and others pull them up. Headlamps flicker (supplies low). A breeze, roots, birdsong. Out through a crack in the mountain at sunrise; the friends sit together.
-- **Epilogue.** "Several days later." Photo review: the player's photos shown corrupted (glitch effect), one intact photo of the town; zoom into the carving of four human figures. Fade to black, closing line, credits.
+### Controls
+- **Touch** (landscape): floating analog stick on the left third; drag anywhere else on the right side to look; buttons on the right: Jump (large), Grab (hold), Throw (shown while carrying), Interact (context icon: hand, camera, lever, talk, hide), Crouch (toggle), Emote (opens the radial wheel). Pause top-left. Sizes follow the "control size" setting.
+- **Desktop**: WASD, mouse look (pointer lock on click), Space jump, Shift walk-slow, E interact, right mouse or F grab, left mouse throw, C crouch, G flop, H shout, 1–6 emotes, Q photo, Esc pause.
 
-## 5. Multiplayer design
+### Camera
+Orbit around the player at about 4.5 m, slightly over the shoulder; yaw/pitch from look input with pitch clamps; auto-recentres behind the player after 1.5 s without look input while moving; sphere-cast from the head to the desired position and pull in before walls (caves are tight); smooth zoom-in when crouched in crawlspaces. Scripts can take over for cinematic shots (`shot(position, lookAt, ms)`, `pan`, `follow`) and hand back control.
 
-- `server/`: rooms keyed by 4-letter code, max 4 clients, first client is host; relays messages (`host->all`, `guest->host`); heartbeat; room closes when the host leaves. `GET /health`. Configurable port (default 8787). Dockerfile.
-- Client: Lobby scene with Solo / Host / Join (code) and server URL in Settings. Lobby shows the 4 slots (nickname, colour, ready); the host picks an unlocked chapter and starts.
-- Sync: each client sends its own friend state at 15 Hz (pos, vel, anim, facing, crouch/hidden/climb). Host sends a world snapshot at 10 Hz (bots, guards, movable objects, raft, lift, puzzle state, detection meter) plus reliable events (captions, scripts, checkpoints, respawns, area and chapter changes). Guests interpolate remote entities with a 100 ms buffer. Guest interactions are requests to the host, which applies and broadcasts them.
-- Android: Capacitor WebView must be allowed to open `ws://` (cleartext) for LAN servers: `androidScheme: 'http'` or `allowMixedContent`, plus cleartext permitted in the manifest/network security config.
+### Areas, boundaries and deterrents
+- An area is data plus builder calls: terrain, cave shell, features, props, lights, water, entities, triggers, spawn, checkpoints, exits, `bounds`.
+- Keeping players in, from soft to hard: natural barriers (cave walls, cliffs, rubble, dense mushrooms); **deterrents**: deep currents that push swimmers back, "too dark" zones where the headlamps flicker and a friend says "Nope. Not going in there." while a gentle force turns the player around, crumbling edges, chasm fog with a respawn; finally **invisible walls** (thin colliders) on the bounds polygon.
+- Exits are passages: walking into one fades to the next area (all friends come along).
+
+### Bots
+Follow the nearest human's **breadcrumb trail** (positions recorded every 0.5 m) at a spacing offset, jump when the next crumb is higher or blocked, swim, sneak and switch headlamps with the leader, wander a little and look at interesting things when the leader idles, copy emotes (wave back, high-five back, dance along). Fill co-op points automatically. Can be grabbed and thrown (they giggle). If stuck for 3 s or far behind and out of view, they catch up out of sight. Never cause failure; excluded from stealth detection.
+
+### Scripts, entities, saves, audio
+- Port the P1 ScriptContext and WorldEvents (caption, bubble, hint, wait, lock, gather, shake, panel, fade, spawn, remove, deactivate, setObjective, setFlag, playMusic, sfx, photo, collect, checkpoint, respawn, gotoArea) and add camera `shot`/`pan`, `emote(friend, name)`, `face(friend, expression)`, `walkTo(friend, point)`, `ragdoll(friend)`. Every world-changing call goes through WorldEvents (broadcast in P5).
+- Entity kinds: prop, light, collectible, examine, photo spot, checkpoint, exit, coop point (plates, levers, heavy push), throw ledge marker, crumble, faller, creature, raft, NPC (guard, villager, Sketch), hiding spot, water and current volumes, deterrent volumes.
+- Save `localStorage['hollow.save.v1']` as before, plus photo thumbnails (max 24 × ~20 KB JPEG) in IndexedDB.
+- Audio: music and ambience streamed with `HTMLAudioElement` (crossfade), SFX as small WebAudio buffers, positional voices, shouts, water and steam via `PannerNode`. Fixes the P1 issue of decoding whole music tracks into memory.
+
+## 4. Chapters (bounded areas)
+
+1. **Just a weekend trip** (1 → 7): 1a forest trailhead and cave mouth in daylight (tutorial: move, look, jump, grab, throw a friend onto a rock, emotes, group photo); 1b stream grotto (stepping stones, pretty rocks, a crawlspace); 1c the smooth wall chamber (carvings, rumble, collapse, rubble seals the way back, the floor opens downward).
+2. **The descent** (5–6): 2a broken ledges going down (drops, pools, throw-assisted climbs); 2b the waterfall cavern (river, a wobbly rope bridge made of jointed planks that snaps, extinguished torches, footprints); 2c crystal galleries (falling stalactites, recently used tools, carvings, distant voices: shout back, silence).
+3. **The world beneath** (3 → 6): 3a the squeeze (crawl, then the reveal); 3b mushroom forest (bouncy mushroom caps, glow plants, grazers, glow moths, monuments); 3c the lake (everyone boards the raft and paddles, smoke beyond the trees).
+4. **The hidden civilization** (6–7): 4a overlook (the living town below, the mural, guards capture a grazer); 4b cliff path (first sneaking past lantern patrols).
+5. **Strangers in the streets** (7–8, dips to 4): 5a drainage tunnel; 5b streets, rooftops and market (stealth sandbox); 5c storage room (Sketch: food, drawings, the forgotten route).
+6. **The forbidden temple** (6 → 9): 6a temple halls (four plates, dials, crystal cores carried by grabbing); 6b machine room (power on, bells, guards, chase to the lift); 6c lift ride and breakdown.
+7. **The final ascent** (10 → 1): 7a shaft climb (throws, collapsing stairs); 7b geothermal chamber (steam vents, river current, rising water); 7c roots and birdsong; 7d the mountainside at sunrise (sit together).
+- **Epilogue**: photo review of the player's own photos (glitch-corrupted), one intact photo of the town, zoom to the carving of four humans, closing line, credits.
+
+## 5. Multiplayer (P5)
+Relay server unchanged from the original plan (rooms, max 4, host = creator). The host runs the full simulation (physics, bots, NPCs, scripts). Guests send input frames at 30 Hz and render host snapshots at 20 Hz with 100 ms interpolation; each guest also simulates its own capsule locally and reconciles smoothly, so moving feels instant. Grabs, throws, ragdolls and emotes are host events. Android needs cleartext `ws://` for LAN servers (already configured).
 
 ## 6. Phases and lanes
-
-Lanes never touch each other's files. Each Codex task starts from a committed checkpoint.
-
 | Phase | Lane | Work | Done when |
 |---|---|---|---|
-| P1 | Code (Codex) | Scaffold, core systems (section 3), touch + keyboard, menus, save, placeholder-asset fallback, Chapter 1 complete, Capacitor Android project, `docs/LEVELS.md` | build/test pass, Ch1 playable in browser, debug APK builds |
-| A1 | Art (Codex) | Art pipeline scripts + priority-1/2 images (ASSETS.md) | files at contract paths, `docs/ART_LOG.md` |
-| M1 | Audio (Claude) | Source CC0/CC-BY music + SFX, transcode, `docs/CREDITS.md` | files at contract paths |
-| P2 | Code | Chapters 2–3 (bridges, boosts, falling rocks, raft, creatures, glow plants) | playable solo |
-| A2 | Art | Priority-3/4 images | contract paths filled |
-| P3 | Code | Chapters 4–5 (stealth system, villagers, Sketch) | playable solo |
-| P4 | Code | Chapters 6–7 + epilogue + credits | whole game finishable solo |
-| P5 | Code | Multiplayer (server + client sync) | 2+ clients play a chapter together |
-| P6 | Code | Polish, performance, Android build + emulator test | APK runs on emulator |
+| R1 | Code | 3D core: renderer, physics, cute characters, animator, ragdoll, controls, camera, social mechanics, bots, a test **playground** area | Playground feels fun in the browser and on Android |
+| A3 | Art | 3D art: face atlases, more seamless textures (+ derived normal maps), foliage/glow billboards, decals, sky panorama, new UI icons | Contract paths filled |
+| R2 | Code | Area kit and boundaries, entities/scripts port, menus/HUD port, audio fix, Chapter 1 in 3D | Ch1 playable start to end |
+| P2–P4 | Code | Chapters 2–7 and the epilogue | Whole game finishable solo |
+| P5 | Code | Multiplayer | 2+ clients play together |
+| P6 | Code | Polish, performance, Android | APK runs on the emulator at ≥ 30 fps |
 
 ## 7. Verification
-
-- `npm run build`, `npm test` (Vitest for level parsing, save, stealth maths, protocol), `npx tsc --noEmit`.
-- Desktop browser run of each chapter (Claude drives Chrome, takes screenshots).
-- `npm run android:apk` → `android/app/build/outputs/apk/debug/app-debug.apk`, installed on the `Frames_A33` emulator via `adb`.
-- Debug helpers (dev builds only): `?chapter=N&area=K` URL params, `F1` to toggle physics debug, a "skip to next area" key.
+- `npm run typecheck`, `npm test` (Vitest: controller maths, breadcrumbs, save, scripts, protocol), `npm run build`.
+- Headless Chrome driver (reviewer's tool) for scripted runs and screenshots; `?area=<id>&debug=1` dev URLs; debug overlay (fps, draw calls, triangles, bodies).
+- `npm run android:apk` with `JAVA_HOME=/opt/android-studio/jbr`, installed on the `Frames_A33` emulator.

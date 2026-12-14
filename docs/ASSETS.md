@@ -1,5 +1,7 @@
 # HOLLOW: asset contract
 
+> **3D rebuild (see `docs/PLAN.md`).** The game is now 3D. The 2D files below still exist and are reused this way: `bg/*.jpg` become chapter cards, loading screens and distant backdrops; `story/*.jpg` stay full-screen story panels; `props/carved_wall.png`, `props/footprints.png`, `story/mural.jpg` become wall/floor decals; `chars/friend_*.png` idle frames become lobby and menu portraits; `chars/glowmoth.png` becomes a billboard sprite; `tiles/*.png` become 3D terrain textures; `ui/app_icon.png` stays the app icon. Characters themselves are procedural 3D meshes; the **3D art** section at the end lists the new images they and the 3D world need.
+
 The code loads assets by key from `src/assets/manifest.ts`, which mirrors this file. **Paths here are a contract**: the art and audio lanes write exactly these files; the code lane must not depend on any other image or audio file, and must draw a placeholder when a file is missing.
 
 All paths are relative to `public/assets/`.
@@ -129,3 +131,31 @@ SFX `audio/sfx/`: `step`, `jump`, `land`, `pickup`, `shutter`, `rumble`, `collap
 Ambient loops `audio/ambient/`: `cave.ogg`, `water.ogg`, `forest.ogg`, `town.ogg`.
 
 Licences and sources go in `docs/CREDITS.md`, and `audio/credits.json` (array of `{file, title, author, license, url}`) so the Credits scene can list them.
+
+## 3D art (task A3)
+
+Same style guide and magenta rule as above. All paths relative to `public/assets/images/`.
+
+### Face expression atlases (transparent PNG, 3×3 grid of 256×256 cells = 768×768)
+Cells in reading order: neutral, blink, happy, laugh, surprised, scared, determined, dizzy (spiral eyes), sleepy. Only the facial features (eyes, brows, mouth, soft blush), centred in each cell, drawn to sit on a plain round head; no head outline, no skin fill, no hair. Same eye spacing and size in every cell so expressions swap cleanly. Cute, big readable eyes, thick soft outlines.
+
+| Path | Features |
+|---|---|
+| `faces/friend_faces.png` | human, dark brown eyes with a white highlight, small expressive mouth, rosy blush |
+| `faces/lizard_faces.png` | large amber eyes with soft vertical pupils, gentle brow ridges, a small wide mouth line; still friendly |
+
+### Seamless textures (opaque, 512×512 PNG, tileable) and normal maps
+Re-export the existing tiles at 512×512 from their `art/raw/` originals, and add: `tiles/moss.png`, `tiles/sand_wet.png`, `tiles/mushroom_cap.png` (pale teal with glowing spots), `tiles/mushroom_stem.png`, `tiles/bark_root.png`, `tiles/fabric.png` (woven lizard-cloth pattern), `tiles/bronze.png` (aged bronze with verdigris), `tiles/plaster.png` (warm town plaster), `tiles/crystal.png`, `tiles/caustics.png` (grayscale water caustic pattern).
+For every tile also write `tiles/<name>_n.png`, a tangent-space normal map derived from luminance (Sobel; gentle strength).
+
+### Billboard sprites (transparent PNG, trimmed, longest side ≤ 512)
+`sprites/fern.png`, `sprites/glow_grass.png`, `sprites/glow_flower.png`, `sprites/hanging_moss.png`, `sprites/pebbles.png` (a few small stones, for scatter), `sprites/smoke.png` (soft puff), `sprites/dust.png` (soft dust puff), `sprites/spark.png` (tiny 4-point sparkle), `sprites/drip.png` (water droplet), `sprites/leaf.png` (single leaf, for the breeze in Ch7).
+
+### Decals (transparent PNG)
+`decals/glyphs.png` (strip of 8 lizard-culture pictograph symbols, 128×128 each: sun, mountain, river, lizard, human, temple, arrow up, eye; carved-stone look) and `decals/handprint.png` (an old painted handprint, three-fingered).
+
+### Horizon backdrops (transparent PNG, 2048×512, horizontally tileable, sky left transparent)
+`sky/forest_horizon.png` (distant pine-forest hills, morning haze) and `sky/mountains_sunrise.png` (layered mountain and forest silhouettes in sunrise colours). The sky itself is a procedural gradient.
+
+### UI icons (transparent strip, 16 × 128×128 = 2048×128)
+`ui/icons3d.png`, in order: jump, grab (open hand), throw (arc arrow), interact (hand pointing), camera, crouch, emote (smiley), wave, point, high-five, dance (music note), shout (megaphone mouth), flop (ragdoll figure), sit, headlamp, pause. Same look as `ui/icons.png`.

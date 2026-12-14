@@ -7,12 +7,14 @@ python3 tools/art/build.py
 python3 tools/art/check.py
 ```
 
-The default build processes A1 in brief order. It overwrites the corresponding outputs under `public/assets/images/` and scans that directory to rebuild `manifest.json`. It leaves other images alone. The original PNGs must be available in the git-ignored `art/raw/` directory. See [the art log](../../docs/ART_LOG.md) for the exact generation prompts, references, attempts and selected versions.
+The default build processes A1 and A2 in brief order. It overwrites the corresponding outputs under `public/assets/images/` and scans that directory to rebuild `manifest.json`. It leaves other images alone. The original PNGs must be available in the git-ignored `art/raw/` directory. See [the art log](../../docs/ART_LOG.md) for the exact generation prompts, references, attempts and selected versions.
 
 Pass one or more group names to rebuild a subset. The manifest is refreshed after each invocation. Use the manifest command alone to index files on disk without any source artwork.
 
 ```sh
 python3 tools/art/build.py friends cave_props
+python3 tools/art/build.py townspeople town town_tile town_props clues
+python3 tools/art/build.py temple temple_tile temple_props ascent ascent_tile ascent_props ending
 python3 tools/art/build.py manifest
 python3 tools/art/build.py --help
 ```
@@ -24,11 +26,11 @@ python3 tools/art/build.py --help
 3. For a character, register the destination in `FRAMES` and pass the cells in animation order to `strip(path, cells)`, then `write(path, image)`. The scale is shared across the whole strip and fits the tallest pose within the cell height minus four. Each frame is centered and bottom aligned. Overwide frames fail the build. Icons use independent scaling inside a centered 104 px square.
 4. Use `props(source, columns, rows, names)` for one PNG per object. Provide output stems in row order. The cap is 512 px, with 96 px for the three collectibles and 400 px for the carved wall.
 5. Use `textures(*names)` for square terrain. It center-crops and resamples to 256 px, then blends mirrored copies across a 32 px band at each edge using a smooth falloff. Both pairs of opposing edges match exactly.
-6. Use `paintings(*names)` for 1536×1024 backgrounds and the collapse panel. The images are center-cropped to fit and saved as RGB JPEG at quality 85. Choose the correct destination and dimensions for any future story or portrait scene.
+6. Use `paintings(*names)` for backgrounds and story panels. Register story stems in `STORY` and portrait stems in `PORTRAIT`. The images are center-cropped to 1536×1024 (1024×1536 for both shafts) and saved as RGB JPEG at quality 85.
 7. Register new groups in `GROUPS`. The manifest indexes every PNG and JPEG on disk, recording actual dimensions or strip cell size and actual frame count from the strip width.
 
 ## Matte and checks
 
 The key uses the larger of the red and blue deficits from 255 plus the green channel as a distance from magenta. A ramp between distances 38 and 236 gives partial edge coverage. A second test catches pale key reflections in gaps. Despill subtracts excess shared red and blue. The trim threshold ignores faint background flecks. Pillow resizes RGBA in premultiplied form.
 
-`check.py` checks A1 coverage, manifest entries, file modes, dimensions, frame centers and baselines, residual magenta, prop bounds and tile seams. It also prints the mean brightness of the bottom fifth of each background for review. Run it without Python's optimization flag so assertions are enabled. It can run without the raw files. For visual review, inspect each strip over dark and light backgrounds, compare the friends at 96 px tall, repeat each tile in both axes and check the paintings for clear foreground space, stray lettering and unwanted objects.
+`check.py` checks A1 and A2 coverage, manifest entries, file modes, dimensions, frame centers and baselines, residual magenta, prop bounds and tile seams. It also prints the mean brightness of the bottom fifth of each background for review. Run it without Python's optimization flag so assertions are enabled. It can run without the raw files. For visual review, inspect each strip over dark and light backgrounds, compare the friends at 96 px tall, repeat each tile in both axes and check the paintings for clear foreground space, stray lettering and unwanted objects.
