@@ -1,0 +1,143 @@
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import * as T from 'three'
+import R from '@dimforge/rapier3d-compat'
+import { MOVE, STEP } from '../src/config'
+import { down, Group } from '../src/physics/World'
+import { Companion, stepCompanion } from '../src/world/Companion'
+import { hears } from '../src/world/Guard'
+import { impact, Kit } from '../src/world/Kit'
+import { Town } from '../src/world/Town'
+
+// Keep the real scene and physics in Node, without creating canvases.
+vi.mock('../src/render/Art',async importOriginal=>({
+  ...await importOriginal<typeof import('../src/render/Art')>(),
+  texture:()=>new T.Texture(),
+  Art:class {
+    toon() {return new T.MeshToonMaterial()}
+    outlined() {return new T.Mesh()}
+    blob() {return ()=>{}}
+  },
+}))
+
+const origin={x:0,z:0}
+it('hears sounds in any direction up to the radius',()=>{
+  expect(hears(origin,{x:-3,z:4},5)).toBe(true)
+  expect(hears(origin,{x:-3,z:4.01},5)).toBe(false)
+})
+
+it('requires both a hard speed drop and downward motion on the previous tick',()=>{
+  const still=new T.Vector3()
+  expect(impact(new T.Vector3(4,-3,0),still)).toBe(true)
+  expect(impact(new T.Vector3(0,-6,0),new T.Vector3(0,2,0))).toBe(false)
+  expect(impact(new T.Vector3(0,-2,8),still)).toBe(false)
+  expect(impact(new T.Vector3(0,6,0),still)).toBe(false)
+})
+
+describe('companion route',()=>{
+  const start={...origin,index:0,waited:0}
+  it('slows down beyond 9 m and stops at the last waypoint',()=>{
+    const route=[origin,{x:0,z:6}]
+    expect(stepCompanion(route,start,1,{x:0,z:-9}).z).toBeCloseTo(2.6)
+    expect(stepCompanion(route,start,1,{x:0,z:-10}).z).toBeCloseTo(1.6)
+    expect(stepCompanion(route,start,1,{x:0,z:10}).z).toBeCloseTo(2.6)
+    expect(stepCompanion(route,start,5,origin)).toMatchObject({z:6,walking:false})
+  })
+  it('waves until the leader comes within 4 m',()=>{
+    const route=[origin,{x:5,z:0,wait:'leader',wave:true},{x:10,z:0}] as const
+    const waiting=stepCompanion(route,start,3,origin)
+    expect(waiting).toMatchObject({x:5,walking:false,waving:true})
+    expect(stepCompanion(route,waiting,1,{x:1,z:0})).toMatchObject({x:7.6,walking:true,waving:false})
+  })
+  it('counts only time at the waypoint toward a timed wait',()=>{
+    const route=[origin,{x:2.6,z:0,wait:2,wave:true},{x:8,z:0}]
+    const waiting=stepCompanion(route,start,2,origin)
+    expect(waiting).toMatchObject({x:2.6,waited:1,waving:true})
+    expect(stepCompanion(route,waiting,1.5,origin).x).toBeCloseTo(3.9)
+  })
+})
+
+describe('area mechanics',()=>{
+  let kit:Kit
+  beforeAll(async()=>{await R.init()})
+  beforeEach(()=>{kit=new Kit()})
+  afterEach(()=>kit.dispose())
+
+  it('only adds colliders for solid houses and reports the walkable summit in world space',()=>{
+    const town=new Town(kit)
+    expect(town.houses([[0,0,1,0]])[0].top).toBeCloseTo(3.95)
+    expect(kit.physics.world.colliders.len()).toBe(0)
+    kit.at(10,2,4)
+    const [roof]=town.houses([[1,2,1,.4]],{solid:true})
+    expect(roof).toMatchObject({x:11,z:6,radius:2.1})
+    expect(roof.top).toBeCloseTo(2.45+.45*roof.radius)
+    kit.physics.step()
+    expect(kit.physics.world.colliders.len()).toBe(2)
+    const hit=kit.physics.ray({x:11,y:6,z:6},down,6,Group.camera)!
+    expect(6-hit.timeOfImpact).toBeCloseTo(roof.top)
+    expect(kit.physics.ray({x:12.7,y:6,z:6},down,6)!.normal.y).toBeGreaterThan(MOVE.slopeCos)
+    expect(kit.physics.ray({x:8,y:1,z:6},{x:1,y:0,z:0},3)!.timeOfImpact).toBeCloseTo(1.95)
+  })
+
+  it('resumes the interrupted patrol after inspecting a fixed sound location',()=>{
+    const guard=kit.guard({path:[[0,0],[5,0]],speed:1})
+    guard.update(2,undefined)
+    const at=new T.Vector3(2,0,3)
+    kit.noise(at)
+    at.z=9
+    expect(guard.update(1,{p:new T.Vector3(2,.57,3),input:{crouch:false}})).toBe(true)
+    expect(guard.p.z).toBe(1)
+    kit.noise(new T.Vector3(2,0,4))
+    guard.update(1,undefined)
+    expect(guard.p.z).toBe(2)
+    guard.update(4,undefined)
+    guard.update(2,undefined)
+    expect(guard.p).toEqual(new T.Vector3(2,0,0))
+    guard.update(1,undefined)
+    expect(guard.p.x).toBe(3)
+  })
+
+  it('returns a redirected standing guard to the original post and facing',()=>{
+    const guard=kit.guard({path:[[0,0]],speed:1,yaw:1,look:0})
+    guard.investigate({x:0,z:3})
+    guard.update(1,undefined)
+    guard.investigate({x:3,z:1})
+    guard.update(2,undefined)
+    guard.update(1,undefined)
+    expect(guard.yaw).toBeGreaterThan(Math.PI/2)
+    guard.update(3,undefined)
+    guard.update(3,undefined)
+    guard.update(STEP,undefined)
+    expect(guard.p).toEqual(new T.Vector3())
+    expect(guard.yaw).toBe(1)
+  })
+
+  it.each([4,5])('ignores settling props and respects Chapter %i impact behaviour',chapter=>{
+    kit.chapter=chapter
+    const prop=kit.prop('crate',1,2)
+    const noise=vi.spyOn(kit,'noise')
+    function land(t:number) {
+      prop.motion.v.y=-7
+      kit.step(t,[])
+      prop.motion.v.y=0
+      kit.step(t+STEP,[])
+    }
+    land(100)
+    expect(noise).not.toHaveBeenCalled()
+    for(let i=2;i<60;i++) kit.step(100+i*STEP,[])
+    land(101)
+    if(chapter===4) expect(noise).not.toHaveBeenCalled()
+    else expect(noise).toHaveBeenCalledExactlyOnceWith(prop.p)
+  })
+
+  it('stands until started and finishes on arrival even with a final wait',()=>{
+    const guide=new Companion(kit,kit.scene,[origin,{x:-2,z:0,wait:3,wave:true}])
+    const leader={p:new T.Vector3()}
+    guide.update(1,leader)
+    expect(guide.p.x).toBe(0)
+    expect(guide.done).toBe(false)
+    guide.start()
+    guide.update(1,leader)
+    expect(guide.p.x).toBe(-2)
+    expect(guide.done).toBe(true)
+  })
+})

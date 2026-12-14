@@ -23,6 +23,16 @@ export interface GuardOptions {
 
 export const SIGHT={eye:1.6,chest:.75,crouchChest:.45,crouchRange:.55,fill:1.4,drain:.7}
 
+type Point={x:number,z:number}
+interface Investigation {
+  at:Point, home:T.Vector3, yaw:number
+  phase:'approach'|'search'|'return', elapsed:number
+}
+
+export function hears(guard:Point,at:Point,radius:number) {
+  return Math.hypot(at.x-guard.x,at.z-guard.z)<=radius
+}
+
 /**
  * Whether a target is inside a guard's cone (ignoring walls): within `range` (scaled down for
  * a crouching target) and within `angle` of the guard's facing. Yaw 0 faces +z, as friends do.
@@ -73,6 +83,7 @@ export class Guard {
   private timer=0
   private base=0
   private walking=false
+  private detour?:Investigation
   private range:number
   private angle:number
   private ray=new T.Vector3()
@@ -95,17 +106,42 @@ export class Guard {
     this.marker.visible=false
     root.add(this.sprite,this.cone,this.marker)
   }
-  /** Walk the patrol and watch the leader. Returns true the moment the alarm goes up. */
+  investigate(at:Point) {
+    const previous=this.detour
+    if(previous && Math.hypot(at.x-previous.at.x,at.z-previous.at.z)<2) return
+    // New sounds can redirect the guard. Keep the original patrol point and facing.
+    this.detour={at:{x:at.x,z:at.z},home:previous?.home??this.p.clone(),yaw:previous?.yaw??this.yaw,
+      phase:'approach',elapsed:0}
+  }
+  /** Watch the leader even off patrol. Returns true the moment the alarm goes up. */
   update(dt:number,leader:Actor|undefined) {
-    this.patrol(dt)
+    if(this.detour) this.followNoise(dt,this.detour)
+    else this.patrol(dt)
     if(!leader || leader.doll) {this.meter=Math.max(0,this.meter-SIGHT.drain*dt);return false}
     const seen=this.sees(leader)
     this.meter=seen?Math.min(1,this.meter+SIGHT.fill*dt):Math.max(0,this.meter-SIGHT.drain*dt)
     if(this.meter>=1) {this.meter=0;return true}
     return false
   }
+  private followNoise(dt:number,trip:Investigation) {
+    if(trip.phase==='approach') {
+      if(this.walk(trip.at,dt,1)) {
+        trip.phase='search'
+        this.walking=false
+      }
+    } else if(trip.phase==='search') {
+      trip.elapsed+=dt
+      const facing=Math.atan2(trip.at.x-this.p.x,trip.at.z-this.p.z)
+      this.yaw=facing+Math.sin(trip.elapsed*Math.PI/2)*1.2
+      if(trip.elapsed>=4) trip.phase='return'
+    } else if(this.walk(trip.home,dt)) {
+      this.p.copy(trip.home)
+      this.yaw=trip.yaw
+      this.walking=false
+      this.detour=undefined
+    }
+  }
   private patrol(dt:number) {
-    const speed=this.o.speed??1.3
     if(this.points.length<2 || this.timer>0) {
       this.timer-=dt
       this.walking=false
@@ -114,8 +150,7 @@ export class Guard {
       return
     }
     const to=this.points[this.target]
-    const dx=to.x-this.p.x,dz=to.z-this.p.z,d=Math.hypot(dx,dz)
-    if(d<.1) {
+    if(Math.hypot(to.x-this.p.x,to.z-this.p.z)<.1) {
       this.timer=this.o.wait??2.5
       if(this.target+this.dir<0 || this.target+this.dir>=this.points.length) this.dir=-this.dir
       this.target+=this.dir
@@ -123,12 +158,19 @@ export class Guard {
       this.base=Math.atan2(this.p.x-next.x,this.p.z-next.z)
       return
     }
-    const step=Math.min(d,speed*dt)
+    this.walk(to,dt)
+    this.base=this.yaw
+  }
+  private walk(to:Point,dt:number,stop=0) {
+    const dx=to.x-this.p.x,dz=to.z-this.p.z,d=Math.hypot(dx,dz)
+    if(d>0) this.yaw=Math.atan2(dx,dz)
+    if(d<=stop) return true
+    const step=Math.min(d-stop,(this.o.speed??1.3)*dt)
     this.p.x+=dx/d*step
     this.p.z+=dz/d*step
     this.p.y=this.height(this.p.x,this.p.z)
-    this.yaw=this.base=Math.atan2(dx,dz)
     this.walking=true
+    return step>=d-stop
   }
   private sees(leader:Actor) {
     const crouching=leader.input.crouch
@@ -150,7 +192,7 @@ export class Guard {
     this.cone.rotation.y=this.yaw-Math.PI/2
     this.coneMat.color.setRGB(1,.81-.55*this.meter,.42-.3*this.meter)
     this.coneMat.opacity=.17+.2*this.meter
-    this.marker.visible=this.meter>.05
+    this.marker.visible=this.meter>.05 || this.detour?.phase==='approach'
     if(this.marker.visible) {
       this.marker.material.map=this.meter>.6?mark('!','#ff6a4a'):mark('?','#ffe27a')
       this.marker.position.set(this.p.x,this.p.y+2.45,this.p.z)

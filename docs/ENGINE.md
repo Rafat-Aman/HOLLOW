@@ -232,6 +232,9 @@ zone shows it and its neighbours, switches sound, and saves the furthest stage r
 | `effect(id, fn)` | Run `fn` when a script calls `remove(id)`: breaking bridges, dropping things, starting a ride |
 | `boxes([[x, y, z, w, h, d, yaw?], …], material)` | Made boxes (crates, wall stones) in one draw call, each with an exact collider |
 | `guard({path, speed, range, angle, wait, look, yaw})` | A patrolling lizard guard (`src/world/Guard.ts`): walks `path` back and forth (one point: stands and sweeps its look), shows its cone of sight on the ground and a ?/! marker; spots the leader inside the cone (crouching: 55% range) with a clear line of sight from its eye to the chest (crops, crates and rock hide you); the meter fills in ~0.7 s, then the area's `caught` script runs (default: "Hide!", back to the checkpoint) |
+| `noise(at, radius = 12)` | Draws guards within horizontal range to a world position. Repeated sounds within 2 m of their current target are ignored |
+| `new Town(kit).houses([[x, z, size, yaw], …], {solid})` | Returns world-space roofs `{x, z, top, radius}`. Houses are decorative by default. `solid:true` adds stem colliders and flatter, walkable roof hulls |
+| `new Companion(kit, root, route)` | A guide outside the party. Call `start()`, then `update(dt, leader)` and `draw(t, right)`. World waypoints `{x, z, wait?, wave?}` can wait for seconds or for `'leader'` within 4 m. `place(x, z)` teleports the guide and `done` signals arrival at the last point |
 | `crowd(key, cols, width, height, count, sheet)` | Animated sprite-sheet characters in one draw call (camera-facing quads, frame and flip per instance); `set(i, x, y, z, frame, flip, scale)` from `draw` |
 | `everywhere()`, `add(...objects)` | Build into the scene itself (seen from every zone: a town on the horizon); add ready-made meshes to the current root |
 | `mushrooms([[x, z, top, radius, bouncy?], …])` | Giant mushrooms, instanced (stems, caps, glowing bouncy caps, gills: one draw call each); caps get walkable convex colliders, bouncy ones launch whoever lands on them. Overlapping caps 2 m apart in height make a staircase |
@@ -250,9 +253,12 @@ houses with glowing windows, lanterns, a market, the temple and the light shaft 
 home, mine carts, chimney smoke, a crowd of villagers, children and guards); call its `draw` from
 the area's `draw`. About twenty draw calls.
 
-Guards and alerts: `Game` calls `step(time, party)` every tick, which runs the guards (they stop
-watching while a script holds `lock`, via `held`) and then the area's `update`. Anything the area
-wants played (a guard's `caught`) goes in `alerts`, which `Game` runs and clears.
+**Guards and alerts** `Game` calls `step(time, party)` every tick. From Chapter 5 onward, hard
+prop landings trigger `noise` after the first second in an area. Guards show a ? on approach,
+stop 1 m short, look around for 4 s and return to their patrol point or post. They keep watching
+the leader throughout and ignore companions. A script holding `lock` suspends detection via
+`held`. Guards run before the area's `update`. `Game` runs and clears scripts in `alerts`, including
+the guard's `caught` script.
 
 Machines: override `update(time, party)`; `Game` calls it every fixed tick just before the physics
 step. A moving platform is a kinematic velocity-based body (`physics.create(RigidBodyDesc

@@ -15,7 +15,7 @@ The young lizard is called **Sketch** by the friends (it draws). Sprite sheet `c
 (`panel('sketch_drawings')`), waves, beckons; the friends say what they think it means.
 
 ## Progress (update as you go; the unattended runner reads it)
-- [ ] 1. Engine: walkable town houses (`Town.houses(list, {solid:true})`: stem and roof colliders, flatter walkable roofs), noises (`Kit.noise(at)`; a loose prop hitting the ground hard makes one) and guards that investigate them, a `Companion` (`src/world/Companion.ts`: sprite NPC that walks a route and waits for the leader), unit tests
+- [x] 1. Engine: walkable town houses (`Town.houses(list, {solid:true})`: stem and roof colliders, flatter walkable roofs), noises (`Kit.noise(at)`; a loose prop hitting the ground hard makes one) and guards that investigate them, a `Companion` (`src/world/Companion.ts`: sprite NPC that walks a route and waits for the leader), unit tests
 - [ ] 2. `src/chapters/ch5.ts`: height function, tubes, zones, stages, mood; 5a the drain
 - [ ] 3. 5b the streets: alleys, the Burning World tablet, the market street (crowd, two guards), the crossing (distraction) and the rooftop route (bridge)
 - [ ] 4. 5c the storage district: the abandoned storeroom, Sketch's arrival and drawings, the forgotten route, the hidden door, chapter end

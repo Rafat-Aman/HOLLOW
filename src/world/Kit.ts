@@ -1,15 +1,21 @@
 import * as T from 'three'
 import R from '@dimforge/rapier3d-compat'
 import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js'
+import { STEP } from '../config'
 import { Art, disposeScene, texture } from '../render/Art'
 import { Physics, scenery, Group, type Motion } from '../physics/World'
+import { sound } from '../game/systems/Audio'
 import type { Script } from '../game/systems/Script'
 import { fbm, noise3 } from './noise'
-import { Guard, type Actor, type GuardOptions } from './Guard'
+import { Guard, hears, type Actor, type GuardOptions } from './Guard'
 
 export type Height = (x:number,z:number) => number
+export function impact(prevV:R.Vector,v:R.Vector) {
+  return prevV.y < -2 && Math.hypot(prevV.x,prevV.y,prevV.z)-Math.hypot(v.x,v.y,v.z)>4
+}
 export class Loose {
   held=false
+  readonly prevV=new T.Vector3()
   constructor(readonly motion:Motion,readonly mesh:T.Mesh,readonly shadow:(p:T.Vector3)=>void) {}
   get p() {return this.motion.p}
 }
@@ -137,6 +143,7 @@ export class Kit {
   /** Set by `Game` while a script holds `lock`: guards stop watching. */
   held=false
   private alarm=0
+  private age=0
   /** What happens when a guard spots the leader. */
   caught:Script=async c=>{
     await c.lock(true)
@@ -771,11 +778,24 @@ export class Kit {
       lamp.distance=g.distance
     })
   }
+  /** A sound at a world position draws nearby guards off patrol. */
+  noise(at:R.Vector,radius=12) {
+    for(const g of this.guards) if(hears(g.p,at,radius)) g.investigate(at)
+  }
   /** Called by `Game` every fixed tick before physics: guards, then the area's own `update`. */
   step(time:number,party:readonly Actor[]) {
-    this.alarm=Math.max(0,this.alarm-1/60)
+    // Let props settle on load. Earlier chapters keep their original quiet props.
+    if(!this.chapter || this.chapter>=5) for(const prop of this.loose) {
+      if(this.age>=1 && impact(prop.prevV,prop.motion.v)) {
+        this.noise(prop.p)
+        sound.sfxAt('pebble',prop.p)
+      }
+      prop.prevV.copy(prop.motion.v)
+    }
+    this.age+=STEP
+    this.alarm=Math.max(0,this.alarm-STEP)
     for(const g of this.guards) {
-      const alarm=g.update(1/60,this.held||this.alarm>0?undefined:party[0])
+      const alarm=g.update(STEP,this.held||this.alarm>0?undefined:party[0])
       if(alarm && !this.alarm) {
         this.alarm=4
         for(const other of this.guards) other.meter=0

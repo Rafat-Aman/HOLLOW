@@ -1,4 +1,5 @@
 import * as T from 'three'
+import R from '@dimforge/rapier3d-compat'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { texture } from '../render/Art'
 import type { Kit } from './Kit'
@@ -52,14 +53,25 @@ export class Town {
   }
 
   /** Mushroom houses: [x, z, size, yaw]. Stone stems with a door, domed caps, glowing round windows. */
-  houses(list:[number,number,number,number][]) {
+  houses(list:[number,number,number,number][],o:{solid?:boolean}={}) {
     const stems:T.Matrix4[]=[],caps:T.Matrix4[]=[],doors:T.Matrix4[]=[],capColors:T.Color[]=[]
+    const roofs:{x:number,z:number,top:number,radius:number}[]=[]
+    const cap=new T.SphereGeometry(1,16,8,0,Math.PI*2,0,Math.PI/2)
     const tones=[0xc0784a,0xd39258,0xa86a48,0xe0a868,0x9a5e4c]
     for(const [x,z,s,yaw] of list) {
       const y=this.h(x,z)-.2,height=2.8*s,r=1.05*s
+      const base=y+height-.15*s,radius=2.1*s,rise=o.solid?.45*radius:1.5*s
       const q=new T.Quaternion().setFromAxisAngle(v(0,1,0),yaw)
       stems.push(new T.Matrix4().compose(v(x,y,z),q,v(r,height,r)))
-      caps.push(new T.Matrix4().compose(v(x,y+height-.15*s,z),q,v(2.1*s,1.5*s,2.1*s)))
+      caps.push(new T.Matrix4().compose(v(x,base,z),q,v(radius,rise,radius)))
+      const at=this.kit.world(x,base,z)
+      roofs.push({x:at.x,z:at.z,top:at.y+rise,radius})
+      if(o.solid) {
+        const stem=this.kit.world(x,y+height/2,z)
+        this.kit.physics.fixed(R.ColliderDesc.cylinder(height/2,r).setTranslation(stem.x,stem.y,stem.z))
+        const points=Float32Array.from(cap.attributes.position.array,(n,i)=>n*(i%3===1?rise:radius))
+        this.kit.physics.fixed(R.ColliderDesc.convexHull(points)!.setRotation(q).setTranslation(at.x,at.y,at.z))
+      }
       capColors.push(new T.Color(tones[Math.floor(this.kit.random()*tones.length)]))
       const front=v(Math.sin(yaw),0,Math.cos(yaw))
       doors.push(new T.Matrix4().compose(v(x+front.x*r*.98,y+.2,z+front.z*r*.98),q,v(s,s,s)))
@@ -74,12 +86,12 @@ export class Town {
       }
     }
     const stem=new T.CylinderGeometry(.85,1,1,12,1).translate(0,.5,0)
-    const cap=new T.SphereGeometry(1,16,8,0,Math.PI*2,0,Math.PI/2)
     const doorShape=new T.BoxGeometry(.8,1.3,.14).translate(0,.65,0)
     this.kit.instances(stem,this.kit.art.toon(0xe8dcc4,'plaster'),stems)
     const capMesh=this.kit.instances(cap,this.kit.art.toon(0xffffff,'plaster'),caps)
     capColors.forEach((c,i)=>capMesh.setColorAt(i,c))
     this.kit.instances(doorShape,this.kit.art.toon(0x4a2f22,'wood'),doors)
+    return roofs
   }
   /** Lantern posts with warm lights: [x, z]. */
   lanterns(list:[number,number][]) {
