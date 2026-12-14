@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">HOLLOW</string>
+    <string name="title_activity_main">HOLLOW</string>
+    <string name="package_name">com.hollowgame.beneath</string>
+    <string name="custom_url_scheme">com.hollowgame.beneath</string>
+</resources>
