@@ -151,39 +151,51 @@ export class Character {
     const {p}=this
     return !this.area.physics.cast({x:p.x,y:p.y+.108,z:p.z},skyward,head,.18,solid,this.body)
   }
-  /**
-   * Getting out of the water. A swimmer floats with their feet half a metre under the surface,
-   * too low to step onto any bank, so pushing into a bank at most a metre above the water for a
-   * moment hauls them up onto it, and jump does the same (or a small hop in open water).
-   * Waders only haul out when they can't walk up. Returns the upward speed, or 0.
-   */
-  private climbOut(dx:number,dz:number,pressed:boolean) {
-    const water=this.pool!,p=this.p,v=this.v,speed=Math.hypot(dx,dz)
-    const feet=p.y-MOVE.half
-    let top:number|undefined
-    // Check the speed left by the last physics step, before steering into the bank again.
-    // Starting uphill from rest can also be slow while the wader gains speed.
-    const walkingUp=this.grounded && v.y>.05 && this.acceleration>0
-    const blocked=Math.hypot(v.x,v.z)<.4*speed && !walkingUp
-    if(speed>.6 && (this.swimming || blocked)) {
-      this.dir.set(dx,0,dz).normalize()
-      const from=this.probe.copy(p).addScaledVector(this.dir,MOVE.radius+.42)
-      from.y=water.level+1.35
-      let hit=this.area.physics.ray(from,down,2.4,solid,this.body)
-      // On a steep slope the near probe can still be on the face. Look just beyond it.
-      if(hit && hit.normal.y<MOVE.slopeCos && from.y-hit.timeOfImpact<=water.level+1) {
-        from.addScaledVector(this.dir,.38)
-        hit=this.area.physics.ray(from,down,2.4,solid,this.body)
-      }
-      if(hit && hit.normal.y>=MOVE.slopeCos) top=from.y-hit.timeOfImpact
+  /** Probe straight into a steep face, or along the input on an uneven shore. */
+  private bankDirection(dx:number,dz:number) {
+    const speed=Math.hypot(dx,dz)
+    if(speed<=.6) return
+    const into=this.dir.set(dx,0,dz).divideScalar(speed)
+    const from=this.probe.copy(this.p)
+    from.y+=MOVE.step-MOVE.half
+    const face=this.area.physics.ray(from,into,1.5,solid,this.body)
+    const steep=face && face.normal.y<MOVE.slopeCos
+    if(steep) into.set(-face.normal.x,0,-face.normal.z).normalize()
+    const intended=dx*into.x+dz*into.z
+    if(intended<=.3*speed) return
+    if(!this.swimming) {
+      // Check the last physics step before steering. Sliding along a face isn't progress up it.
+      const v=this.v
+      if(this.grounded && v.y>.05 && this.acceleration>0) return
+      const actual=steep?v.dot(into):Math.hypot(v.x,v.z)
+      if(actual>=.4*intended) return
     }
-    if(top!==undefined && top>feet+MOVE.step && top<=water.level+1) {
-      this.reach+=STEP
-      if(this.reach<.12 && !pressed) return 0
-      return T.MathUtils.clamp(Math.sqrt(2*MOVE.gravity*(top+.2-feet)),3.5,7.6)
+    return into
+  }
+  /** Return the launch velocity once a reachable bank has been in range long enough. */
+  private climbOut(dx:number,dz:number,pressed:boolean) {
+    const into=this.bankDirection(dx,dz)
+    if(into) {
+      const level=this.pool!.level,feet=this.p.y-MOVE.half
+      for(const distance of [.72,1.10,1.50]) {
+        const from=this.probe.copy(this.p).addScaledVector(into,distance)
+        from.y=level+1.35
+        const hit=this.area.physics.ray(from,down,2.4,solid,this.body)
+        if(!hit) break
+        const top=from.y-hit.timeOfImpact
+        if(top>level+1) break
+        if(hit.normal.y<MOVE.slopeCos) continue
+        // Don't reach past a walkable step on a beach to launch towards higher ground.
+        if(top<=feet+MOVE.step) break
+        this.reach+=STEP
+        if(this.reach<.12 && !pressed) return
+        // Cover the distance in 0.3 s, allowing for air steering during the 0.4 s leap.
+        into.multiplyScalar(distance/.3)
+        into.y=T.MathUtils.clamp(Math.sqrt(2*MOVE.gravity*(top+.2-feet)),3.5,7.6)
+        return into
+      }
     }
     this.reach=0
-    return pressed?MOVE.jump*.8:0
   }
   tick(t:number) {
     const {physics}=this.area
@@ -268,20 +280,24 @@ export class Character {
       this.yaw+=this.turn*.245
       if(this.grounded) this.stepUp(dx,dz)
     }
-    const climb=this.pool?this.climbOut(dx,dz,this.swimming && input.pressed):0
+    const hop=this.swimming && input.pressed
+    const climb=this.pool && this.climbOut(dx,dz,hop)
     // On a moving platform (a raft, a lift) steer relative to it, so standing still rides along.
     const base=this.grounded?ground?.collider.parent():undefined
     const carry=base?.isKinematic()?base.linvel():undefined
     const cx=carry?.x??0,cz=carry?.z??0
     v.x=steer(v.x-cx,dx,this.grounded||this.swimming)+cx
     v.z=steer(v.z-cz,dz,this.grounded||this.swimming)+cz
-    if(climb) {
+    if(climb || hop) {
       // Haul out onto the bank (or a little hop when there is none).
-      v.y=climb
-      if(dx*dx+dz*dz>.36) {
-        const k=Math.max(2.4,Math.hypot(v.x,v.z))/Math.hypot(dx,dz)
-        v.x=dx*k
-        v.z=dz*k
+      if(climb) v.copy(climb)
+      else {
+        v.y=MOVE.jump*.8
+        if(dx*dx+dz*dz>.36) {
+          const k=Math.max(2.4,Math.hypot(v.x,v.z))/Math.hypot(dx,dz)
+          v.x=dx*k
+          v.z=dz*k
+        }
       }
       this.swimming=false
       this.grounded=false

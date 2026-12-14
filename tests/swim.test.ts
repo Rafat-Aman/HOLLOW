@@ -95,11 +95,42 @@ describe('Getting out of the water',()=>{
     expect(friend.p.y-MOVE.half).toBeCloseTo(.55,1)
   })
 
+  for(const role of ['swimmer','wader']) it(`hauls a ${role} out at 45° against the current within three seconds`,()=>{
+    kit=new Kit()
+    const swimming=role==='swimmer'
+    const depth=swimming?1.2:.45
+    // The stream rises 1.75 m over 1.2 m. A shallow bed covers the foot of the slope for the wader.
+    kit.terrain(x=>T.MathUtils.clamp(x*1.75/1.2-1.2,-depth,.55),
+      {width:24,depth:24,cols:120,rows:24})
+    kit.pool(-5,0,12,24,0,new T.Vector3(0,0,1.6))
+    const {friend,tick}=start(-2,swimming?.11:MOVE.half-depth)
+    expect(friend.swimming).toBe(swimming)
+    expect(friend.grounded).toBe(!swimming)
+    friend.input.x=.8*Math.SQRT1_2
+    friend.input.z=-friend.input.x
+    // The launch should carry us straight up the bank despite the upstream input.
+    const collider=friend.body.collider(0)
+    let frames=3/STEP
+    while(frames>0 && collider.frictionCombineRule()!==R.CoefficientCombineRule.Min) {
+      tick(1)
+      frames--
+    }
+    expect(frames).toBeGreaterThan(0)
+    expect(Math.abs(friend.v.z)).toBeLessThan(.1*friend.v.x)
+    tick(frames)
+    expect(friend.swimming).toBe(false)
+    expect(friend.grounded).toBe(true)
+    expect(friend.p.y-MOVE.half).toBeCloseTo(.55,1)
+  })
+
   for(const degrees of [12,25]) it(`walks out up a ${degrees}° beach within four seconds`,()=>{
     const {friend,tick}=beach(degrees)
     expect(friend.swimming).toBe(true)
     friend.input.x=1
-    tick(4/STEP)
+    for(let i=0;i<4/STEP;i++) {
+      tick(1)
+      expect(friend.body.collider(0).frictionCombineRule()).toBe(R.CoefficientCombineRule.Average)
+    }
     expect(friend.swimming).toBe(false)
     expect(friend.grounded).toBe(true)
     expect(friend.p.y-MOVE.half).toBeGreaterThan(0)

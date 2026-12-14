@@ -44,15 +44,21 @@ function survey(area:Kit) {
     const c=collider.translation(),h=collider.halfExtents()!
     const label=`${area.id} pool ${point(c.x,c.z)}`
     const out=()=>!friend.swimming && friend.p.y-MOVE.half>level-.15
-    function press(dx:number,dz:number) {
-      friend.input.x=dx*.8
-      friend.input.z=dz*.8
+    function press(aim:{dx:number,dz:number}|{x:number,z:number}) {
       // Keep pressing through the shallows and any airborne part of a haul-out.
       let against=''
       for(let i=0;i<7/STEP;i++) {
+        // Re-aim at fixed targets like Game.autopilot as the current carries us downstream.
+        const dx='x' in aim?aim.x-friend.p.x:aim.dx
+        const dz='z' in aim?aim.z-friend.p.z:aim.dz
+        const d=Math.hypot(dx,dz)
+        if(d<.45) break
+        const k=Math.min(1,d)*.8/d
+        friend.input.x=dx*k
+        friend.input.z=dz*k
         tick(1)
-        const d=friend.deterrent
-        if(d && d.push.x*dx+d.push.z*dz<0) against=d.id
+        const deterrent=friend.deterrent
+        if(deterrent && deterrent.push.x*dx+deterrent.push.z*dz<0) against=deterrent.id
         if(friend.grounded && friend.p.y-MOVE.half>level) break
       }
       friend.input.x=friend.input.z=0
@@ -65,8 +71,15 @@ function survey(area:Kit) {
           time=0
           friend.place(new T.Vector3(8.5,level+.1,-81),0)
           tick(10)
-          press(0,dz)
+          press({dx:0,dz})
           console.log(`${label} stream ${dz>0?'south':'north'} (current): ${out()?'out':'stuck'} at ${point(friend.p.x,friend.p.z)}`)
+        }
+        for(const x of [-10,6]) {
+          time=0
+          friend.place(new T.Vector3(x,level+.1,-81),0)
+          physics.step() // Refresh sensor contacts before the first input, without drifting.
+          press({x,z:-87})
+          console.log(`${label} stream ${point(x,-81)} -> ${point(x,-87)} (current): ${out()?'out':'stuck'} at ${point(friend.p.x,friend.p.z)}`)
         }
         continue
       }
@@ -99,7 +112,7 @@ function survey(area:Kit) {
         tick(30)
         if(!friend.swimming) continue
         total++
-        const against=press(dx,dz)
+        const against=press({dx,dz})
         if(out()) continue
         const p=friend.p
         // A low sample outside the pool can lie behind a much taller wall.

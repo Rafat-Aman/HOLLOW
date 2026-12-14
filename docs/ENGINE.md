@@ -124,9 +124,11 @@ slopes and steps. Pool currents push only swimmers.
 
 Pressing toward a steep bank for 0.12 s hauls a swimmer out if the top is more than a step
 above their feet and at most 1 m above the water. Jump hauls swimmers out immediately or
-gives them a small hop in open water. Waders can haul out onto the same banks if they
-keep pressing for 0.12 s while moving at less than 40% of their intended horizontal
-speed. Higher walls keep them in.
+gives them a small hop in open water. Waders can haul out if they press for 0.12 s
+while moving into the bank at less than 40% of their intended speed in that direction.
+Even on a diagonal approach, the friend probes straight into the steep face at 0.72,
+1.10 and 1.50 m, then launches toward the first reachable walkable top with enough
+speed to cover that distance. Higher walls keep them in.
 
 Crouching shrinks the capsule (a 1.06 m ceiling
 fits). Letting go of crouch under a lower ceiling keeps the friend crawling until a sweep above
