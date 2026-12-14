@@ -47,6 +47,10 @@ export class Character {
   private dir=new T.Vector3()
   private jump=new Jump()
   private peak=0
+  /** Seconds left of a hop out of the water, while the water lets go of you. */
+  private leap=0
+  /** How long a swimmer has been pushing into a bank they can climb. */
+  private reach=0
   private lastSpeed=0
   private footsteps=0
   private crouched=false
@@ -147,6 +151,30 @@ export class Character {
     const {p}=this
     return !this.area.physics.cast({x:p.x,y:p.y+.108,z:p.z},skyward,head,.18,solid,this.body)
   }
+  /**
+   * Getting out of the water. A swimmer floats with their feet half a metre under the surface,
+   * too low to step onto any bank, so pushing into a bank at most a metre above the water for a
+   * moment hauls them up onto it, and jump does the same (or a small hop in open water).
+   * Returns the upward speed to leave with, or 0 to keep swimming.
+   */
+  private climbOut(dx:number,dz:number,pressed:boolean) {
+    const water=this.pool!,p=this.p,speed=Math.hypot(dx,dz)
+    const feet=p.y-MOVE.half
+    let top:number|undefined
+    if(speed>.6) {
+      const k=(MOVE.radius+.42)/speed
+      const from={x:p.x+dx*k,y:water.level+1.35,z:p.z+dz*k}
+      const hit=this.area.physics.ray(from,down,2.4,solid,this.body)
+      if(hit && (hit.normal as T.Vector3).y>=MOVE.slopeCos) top=from.y-hit.timeOfImpact
+    }
+    if(top!==undefined && top>feet+MOVE.step && top<=water.level+1) {
+      this.reach+=STEP
+      if(this.reach<.12 && !pressed) return 0
+      return T.MathUtils.clamp(Math.sqrt(2*MOVE.gravity*(top+.2-feet)),3.5,7.6)
+    }
+    this.reach=0
+    return pressed?MOVE.jump*.8:0
+  }
   tick(t:number) {
     const {physics}=this.area
     const {input,v,p,anim}=this
@@ -181,7 +209,10 @@ export class Character {
     const old=this.grounded,wasWet=this.swimming
     this.swimming=false
     this.pool=undefined
-    for(const water of this.area.water) {
+    if(this.leap>0) {
+      this.leap-=STEP
+      if(this.leap<=0) collider.setFrictionCombineRule(R.CoefficientCombineRule.Average)
+    } else for(const water of this.area.water) {
       if(p.y<water.level+.31 && physics.world.intersectionPair(collider,water.collider)) {
         this.swimming=true
         this.pool=water
@@ -226,7 +257,23 @@ export class Character {
     const cx=carry?.x??0,cz=carry?.z??0
     v.x=steer(v.x-cx,dx,this.grounded||this.swimming)+cx
     v.z=steer(v.z-cz,dz,this.grounded||this.swimming)+cz
-    if(this.swimming) {
+    const climb=this.swimming?this.climbOut(dx,dz,input.pressed):0
+    if(climb) {
+      // Haul out onto the bank (or a little hop when there is none).
+      v.y=climb
+      if(dx*dx+dz*dz>.36) {
+        const k=Math.max(2.4,Math.hypot(v.x,v.z))/Math.hypot(dx,dz)
+        v.x=dx*k
+        v.z=dz*k
+      }
+      this.swimming=false
+      this.leap=.4
+      this.reach=0
+      // Slide up the bank's face instead of sticking to it while pressing forward.
+      collider.setFrictionCombineRule(R.CoefficientCombineRule.Min)
+      anim.squash.v=5.4
+      sound.sfxAt('splash',p)
+    } else if(this.swimming) {
       const water=this.pool!
       v.y=T.MathUtils.clamp((water.level+.11-p.y)*9+.25+Math.sin(t*4)*.17,-2.8,3.5)
       if(water.current) push(v,water.current)

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { chapterLabel } from '../src/chapters'
 import { defaults, readSave } from '../src/game/systems/Save'
 import { images, resolveAsset } from '../src/assets/manifest'
 import { ScriptRunner, WorldEvents, type ScriptContext, type WorldEvent } from '../src/game/systems/Script'
@@ -57,6 +58,11 @@ describe('script dispatch', () => {
 
 
 describe('story progress in saves', () => {
+  it('labels the epilogue and keeps progress after its end card', () => {
+    expect(chapterLabel(7)).toBe('Chapter 7')
+    expect(chapterLabel(8)).toBe('Epilogue')
+    expect(readSave(JSON.stringify({chapter:9})).chapter).toBe(9)
+  })
   it('keeps a valid chapter and area and rejects junk', () => {
     expect(readSave(JSON.stringify({chapter:2,area:'1b'}))).toMatchObject({chapter:2,area:'1b'})
     expect(readSave(JSON.stringify({chapter:99,area:'../x'}))).toMatchObject({chapter:1,area:''})

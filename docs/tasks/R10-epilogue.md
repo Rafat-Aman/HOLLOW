@@ -17,14 +17,14 @@ left, about x 0.08–0.39, y 0.64–0.78 of the image) and `story/carving_four.j
 image manifest. No new art.
 
 ## Progress (update as you go; the unattended runner reads it)
-- [ ] 1. Engine and menus: the epilogue as chapter 8 (area `8a`), "Epilogue" labels, the Chapter 7
+- [x] 1. Engine and menus: the epilogue as chapter 8 (area `8a`), "Epilogue" labels, the Chapter 7
       end card offering it, the epilogue's own end card, the save clamp, `panel` titles and the
       quote style, tests
-- [ ] 2. `src/chapters/epilogue.ts`: the backyard (ground, house, fence, bounds, props, sky,
+- [x] 2. `src/chapters/epilogue.ts`: the backyard (ground, house, fence, bounds, props, sky,
       mood), the optional look spots, the intro
-- [ ] 3. The projector: the sheet as a canvas screen, album photos drawn corrupted, the intact
+- [x] 3. The projector: the sheet as a canvas screen, album photos drawn corrupted, the intact
       photo, the zoom, the reveal and the ending; pure helpers with unit tests
-- [ ] 4. Verify headless (start → look spots → projector → end card → credits), emulator fps,
+- [x] 4. Verify headless (start → look spots → projector → end card → credits), emulator fps,
       docs, commit with `scripts/commit_push.sh`, mark R10 done in `docs/PLAN.md`
 
 ## 1 · Engine and menus
@@ -139,3 +139,15 @@ frames when the album is empty), the intact town photo, the zoom, the carving, t
 and the epilogue's end card with the rock total and Credits; the chapter list shows "Epilogue";
 typecheck, tests and build pass; ≥ 50 fps on the emulator (≤ 150 draw calls); docs (ENGINE.md for
 `panel` titles and the quote style, LEVELS.md if useful) updated; committed and pushed.
+
+## As built
+- Verified headless: "Several days later." intro, the rocks jar, newspaper, boots and tent look
+  spots, the projector (fill frames corrupted with an empty album, the town photo drawn line by
+  line, the zoom to the carving, the carving panel, the two quote panels), the epilogue end card
+  ("The End", the thanks line, rocks found of 56, Credits, Back to title), and Chapter 7's end card
+  "Next: Epilogue · Nobody will believe us" with "Play the epilogue" opening the backyard.
+- Emulator: 60 fps in the yard and through the whole projector sequence, at most 139 draw calls
+  (at the back fence looking at the house).
+- Slide 2 uses 1600 ms like slide 1. While everyone sits during the projector, their speech
+  bubbles sit at the bottom centre of the screen (`.bubble.seated`), which also applies to
+  Chapter 7's sitting ending.

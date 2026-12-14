@@ -30,7 +30,7 @@ export function readSave(raw: string | null): Save {
       if (/^[1-9]\d*$/.test(key)) data.collectibles[key] = ids(list)
     }
     data.seenControls = parsed.seenControls === true
-    if (Number.isSafeInteger(parsed.chapter) && parsed.chapter >= 1 && parsed.chapter <= 7) data.chapter = parsed.chapter
+    if (Number.isSafeInteger(parsed.chapter) && parsed.chapter >= 1 && parsed.chapter <= 9) data.chapter = parsed.chapter
     if (typeof parsed.area === 'string' && /^[0-9a-z-]{1,16}$/.test(parsed.area)) data.area = parsed.area
     const s = parsed.settings
     if (s) {
@@ -54,6 +54,10 @@ export function readSave(raw: string | null): Save {
 export const save = (() => {
   try { return readSave(localStorage.getItem(SAVE_KEY)) } catch { return defaults() }
 })()
+
+export function rocksFound() {
+  return Object.values(save.collectibles).reduce((sum, ids) => sum + ids.length, 0)
+}
 
 export function persist() {
   try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)) } catch { /* Session-only storage. */ }

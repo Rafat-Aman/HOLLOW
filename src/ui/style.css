@@ -65,6 +65,7 @@ input[type=checkbox]{width:32px;height:32px}
 .prompt{bottom:30px;color:#ffe4ae}
 .bubble{transform:translate(-50%,-100%);max-width:404px;border-radius:22px 22px 22px 3px;font-size:23px}
 .bubble strong{display:block;font-size:18px;letter-spacing:1px;margin-bottom:3px}
+.bubble.seated{max-width:70%;width:max-content;text-align:center;border-radius:22px}
 .caption:empty,.hint:empty,.help:empty,.bubble:empty,.prompt:empty{display:none}
 .objective{top:24px;left:116px;font-size:21px;border-left:4px solid #e4c491;color:#fff3d6}
 .objective:empty,.count:empty{display:none}
@@ -75,6 +76,9 @@ input[type=checkbox]{width:32px;height:32px}
 .story .titles{margin-bottom:80px;text-align:center;background:#02070ab8;padding:18px 60px;border-radius:20px}
 .story small{display:block;font-size:20px;letter-spacing:6px;text-transform:uppercase;color:#9fe2d4;font-weight:700}
 .story h2{margin:6px 0 0;font-size:54px}
+.story.quote{align-items:center;background-color:#000;transition-duration:.9s}
+.story.quote .titles{background:none;margin:0;padding:0 8%}
+.story.quote h2{font-size:34px;line-height:1.55;letter-spacing:1px;text-shadow:none}
 .over-game{background:#05121bb8}
 .title{background-size:cover;background-position:right center}
 select{font:700 24px Nunito;color:inherit;border:1px solid #bce6d848;border-radius:14px;background:#0d202c;width:470px;padding:8px}

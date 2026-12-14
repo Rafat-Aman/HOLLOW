@@ -9,6 +9,7 @@ import { chapter4Height } from '../src/chapters/ch4'
 import { chapter5Height } from '../src/chapters/ch5'
 import { chapter6Height } from '../src/chapters/ch6'
 import { BASIN, chapter7Height, EXIT, LEDGE, RIM, RIVER, TOP } from '../src/chapters/ch7'
+import { crop, epilogueHeight, glitch } from '../src/chapters/epilogue'
 
 describe('noise', () => {
   it('is deterministic and bounded', () => {
@@ -200,5 +201,34 @@ describe('Chapter 7 ground', () => {
       expect(slope).toBeLessThan(.3)
     }
     for (let z = -180; z >= -188; z -= .5) expect(chapter7Height(0, z)).toBe(LEDGE)
+  })
+})
+
+describe('Epilogue', () => {
+  it('keeps the lawn flat inside the fence', () => {
+    for (let x = -12.5; x <= 12.5; x += .5) for (let z = -10.5; z <= 10; z += .5) {
+      expect(Math.abs(epilogueHeight(x, z))).toBeLessThanOrEqual(.05)
+    }
+  })
+
+  it('covers the sheet with a centred crop and frames the carving inside the photograph', () => {
+    expect(crop(1536, 1024, 16/9)).toEqual({sx:0, sy:80, sw:1536, sh:864})
+    const {sx, sy, sw, sh} = crop(1536, 1024, 16/9, {x:.235, y:.71, width:.34})
+    expect(sw/sh).toBeCloseTo(16/9)
+    expect(sw).toBeCloseTo(.34*1536)
+    expect(sx + sw/2).toBeCloseTo(.235*1536)
+    expect(sy + sh/2).toBeCloseTo(.71*1024)
+    expect(sx).toBeGreaterThanOrEqual(0)
+    expect(sy).toBeGreaterThanOrEqual(0)
+    expect(sx + sw).toBeLessThanOrEqual(1536)
+    expect(sy + sh).toBeLessThanOrEqual(1024)
+    expect(crop(800, 400, 1, {x:1, y:0, width:.25})).toEqual({sx:600, sy:0, sw:200, sh:200})
+  })
+
+  it('freezes corruption per slide and leaves an intact slide alone', () => {
+    expect(glitch(42, 0)).toEqual([])
+    expect(glitch(42, .6)).toEqual(glitch(42, .6))
+    expect(glitch(42, .6)).not.toEqual(glitch(43, .6))
+    expect(glitch(42, 1).length).toBeGreaterThan(glitch(42, .6).length)
   })
 })

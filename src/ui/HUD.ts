@@ -185,16 +185,17 @@ export class HUD {
   async panel(image:string,ms:number,title='',small='') {
     const asset=images.find(a=>a.key===image)
     this.story.replaceChildren()
+    this.story.classList.toggle('quote',!asset)
     this.story.style.backgroundImage=asset?'url(assets/'+asset.path+')':''
-    if(title) {
+    if(title||small) {
       const box=element(this.story,'div','titles')
-      element(box,'small','',small)
-      element(box,'h2','',title)
+      if(small) element(box,'small','',small)
+      if(title) element(box,'h2','',title)
     }
     this.story.classList.add('shown')
     await new Promise(done=>setTimeout(done,ms))
     this.story.classList.remove('shown')
-    await new Promise(done=>setTimeout(done,500))
+    await new Promise(done=>setTimeout(done,asset?500:900))
   }
   update(dt:number,party:Character[],camera:Camera,action:string) {
     const c=party[0]
@@ -214,6 +215,15 @@ export class HUD {
       const b=this.bubbles[i]
       if(b.left<=0) continue
       b.left-=dt
+      // Seated cutscenes may push the camera past the speakers. Keep their lines below the shot.
+      const seated=c.area.held && party[i].emote==='sit'
+      b.el.classList.toggle('seated',seated)
+      if(seated) {
+        b.el.hidden=b.left<=0
+        b.el.style.left='50%'
+        b.el.style.top='97%'
+        continue
+      }
       this.ndc.copy(party[i].p).y+=1.06
       this.ndc.project(camera.lens)
       b.el.hidden=camera.photo||b.left<=0||Math.abs(this.ndc.z)>1

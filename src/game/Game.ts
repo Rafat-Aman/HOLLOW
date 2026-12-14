@@ -15,7 +15,7 @@ import { matches,type Emote } from '../social/Emotes'
 import { capture } from './PhotoAlbum'
 import { ScriptRunner, WorldEvents, type Location, type Script } from './systems/Script'
 import { persist, remember, save } from './systems/Save'
-import { areas, chapterInfo } from '../chapters'
+import { areas, chapterInfo, chapterLabel } from '../chapters'
 
 export interface Start { area:string, story:boolean }
 const poses:Emote[]=['wave','dance','high-five']
@@ -104,8 +104,9 @@ export class Game {
       persist()
     }
     // A chapter opens with its title card, then the area's own script.
+    if(area.startBlack) void this.hud.fade(true,0)
     const intro=this.start.story && chapter?.first===id ?
-      this.hud.panel(chapter.card,2800,chapter.title,'Chapter '+chapter.number) : Promise.resolve()
+      this.hud.panel(chapter.card,2800,chapter.title,chapterLabel(chapter.number)) : Promise.resolve()
     const enter=area.enter
     void this.scripts.run(async c=>{
       await intro
@@ -201,7 +202,7 @@ export class Game {
           {x:at.x+Math.sin(i*1.57+.8)*1.3,y:at.y,z:at.z+Math.cos(i*1.57+.8)*1.3})))
       },
       shake:(ms,strength)=>camera.shake(ms/1000,strength),
-      panel:(image,ms)=>hud.panel(image,ms),
+      panel:(...args)=>hud.panel(...args),
       fade:(direction,ms)=>hud.fade(direction==='out',ms),
       spawn:entity=>this.area.show(entity.id),
       remove:id=>this.area.hide(id),

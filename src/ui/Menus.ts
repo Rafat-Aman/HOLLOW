@@ -2,9 +2,9 @@ import cinzelLicense from '@fontsource/cinzel/LICENSE?raw'
 import nunitoLicense from '@fontsource/nunito/LICENSE?raw'
 import { images, optionalJSON } from '../assets/manifest'
 import { sound } from '../game/systems/Audio'
-import { persist, save } from '../game/systems/Save'
+import { persist, rocksFound, save } from '../game/systems/Save'
 import { photos } from '../game/PhotoAlbum'
-import { chapterInfo, chapterTitles } from '../chapters'
+import { chapterInfo, chapterLabel, chapters, chapterTitles, EPILOGUE } from '../chapters'
 import { align, button, element, layer, onBack } from './dom'
 
 export interface MenuHost {
@@ -136,7 +136,7 @@ export class Menus {
     const list = this.page('Chapters',() => this.title(),'title')
     chapterTitles.forEach((name,i) => {
       const n = i + 1, info = chapterInfo(n), open = save.unlocked.includes(n)
-      const label = String(n).padStart(2,'0') + '    ' + name
+      const label = (n === EPILOGUE ? chapterLabel(n) : String(n).padStart(2,'0')) + '    ' + name
       const note = !info ? '    ·    Coming soon' : !open ? '    ·    Locked' : ''
       button(list,label + note,info && open ? () => this.host.chapter(n) : undefined,'wide')
     })
@@ -147,16 +147,27 @@ export class Menus {
     const card = this.show('card')
     onBack(() => this.title())
     const info = chapterInfo(chapter)
-    element(card,'small','','Chapter ' + chapter + ' complete')
+    const last = chapter === EPILOGUE
+    element(card,'small','',chapterLabel(chapter) + (last ? '' : ' complete'))
     element(card,'h2','',info?.title ?? '')
+    if (last) {
+      const total = chapters.reduce((sum, c) => sum + c.rocks, 0)
+      element(card,'p','','The End')
+      element(card,'p','','Thanks for playing HOLLOW: Beneath the Surface.')
+      element(card,'p','next','◆ ' + rocksFound() + ' / ' + total + ' pretty rocks found in all')
+      button(card,'Credits',() => this.credits())
+      button(card,'Back to title',() => this.title(),'primary')
+      return
+    }
     const found = save.collectibles[String(chapter)]?.length ?? 0
     element(card,'p','','◆  ' + found + ' / ' + (info?.rocks ?? 0) + ' pretty rocks found')
-    const next = chapterTitles[chapter]
-    if (next) element(card,'p','next','Next: Chapter ' + (chapter + 1) + ' · ' + next +
-      (chapterInfo(chapter + 1) ? '' : '  (coming soon)'))
-    else if (chapter === chapterTitles.length) element(card,'p','next','Next: Epilogue · Nobody will believe us  (coming soon)')
-    if (chapterInfo(chapter + 1)) button(card,'Play Chapter ' + (chapter + 1),() => this.host.chapter(chapter + 1),'primary')
-    button(card,'Back to title',() => this.title(),chapterInfo(chapter + 1) ? '' : 'primary')
+    const next = chapterInfo(chapter + 1)
+    if (next) {
+      const label = chapterLabel(next.number)
+      element(card,'p','next','Next: ' + label + ' · ' + next.title)
+      button(card,next.number === EPILOGUE ? 'Play the epilogue' : 'Play ' + label,() => this.host.chapter(next.number),'primary')
+    }
+    button(card,'Back to title',() => this.title(),next ? '' : 'primary')
   }
 
   async credits() {

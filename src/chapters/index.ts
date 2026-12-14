@@ -7,9 +7,13 @@ import { Chapter4 } from './ch4'
 import { Chapter5 } from './ch5'
 import { Chapter6 } from './ch6'
 import { Chapter7 } from './ch7'
+import { Epilogue } from './epilogue'
+
+export const EPILOGUE = 8
+export function chapterLabel(n:number) { return n===EPILOGUE ? 'Epilogue' : 'Chapter '+n }
 
 export const chapterTitles = ['Just a weekend trip','The descent','The world beneath','The hidden civilization',
-  'Strangers in the streets','The forbidden temple','The final ascent']
+  'Strangers in the streets','The forbidden temple','The final ascent','Nobody will believe us']
 
 export interface ChapterInfo {
   number:number
@@ -29,6 +33,7 @@ export const chapters:ChapterInfo[] = [
   {number:5,title:chapterTitles[4],first:'5a',rocks:8,card:'ch5_streets'},
   {number:6,title:chapterTitles[5],first:'6a',rocks:8,card:'ch6_temple'},
   {number:7,title:chapterTitles[6],first:'7a',rocks:8,card:'ch7_geothermal'},
+  {number:EPILOGUE,title:chapterTitles[7],first:'8a',rocks:0,card:'surface_sunrise'},
 ]
 export function chapterInfo(n:number) { return chapters.find(c => c.number === n) }
 
@@ -65,4 +70,5 @@ export const areas: Record<string, () => Kit> = {
   '7b': () => new Chapter7('7b'),
   '7c': () => new Chapter7('7c'),
   '7d': () => new Chapter7('7d'),
+  '8a': () => new Epilogue(),
 }

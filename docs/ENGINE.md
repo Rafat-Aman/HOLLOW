@@ -115,7 +115,9 @@ A dynamic Rapier capsule with locked rotations (radius `MOVE.radius` 0.3, half h
 | `bounce` | 12.8 m/s | Mushroom bounce speed |
 
 Ground is found with a ball shape cast under the capsule. Water sensors make a friend
-swim (bobbing at the surface; nobody drowns). Crouching shrinks the capsule (a 1.06 m ceiling
+swim (bobbing at the surface; nobody drowns). Swimming toward a bank whose top is more than a step
+above the feet and at most 1 m above the water hauls the friend out after 0.12 s of pressing
+(at once with jump); jump in open water is a small hop. Higher walls keep them in. Crouching shrinks the capsule (a 1.06 m ceiling
 fits). Letting go of crouch under a lower ceiling keeps the friend crawling until a sweep above
 their head is clear, then they stand: `Character.crouching` is that state, and speed, pose,
 camera distance and lifting follow it, not the raw input.
@@ -356,6 +358,11 @@ the game); `lock` takes control from the player and holds the bots still too (sc
 `waitFor(flag, ms)` resolves when a flag or an area signal is set (or times out) and `clearFlag` resets one; the
 leader's shout sets flag `shout`. `gotoArea()` ends the chapter (`gotoArea(id)` still fades to a stage or another area, but
 inside a chapter friends just walk).
+
+`panel(image, ms, title?, small?)` displays a full-screen image with optional titles.
+An empty or unknown image key displays the text as a centred Cinzel quote on black
+with a soft fade. A known image keeps the chapter card layout.
+
 `WorldEvents.subscribe` sees every command before it runs; multiplayer will replicate
 through it. Each area gets fresh events; the old ones close when the area unloads.
 

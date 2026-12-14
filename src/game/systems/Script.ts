@@ -29,7 +29,7 @@ export interface Commands {
   waitFor: [key: string, ms: number]
   playMusic: [key: string, fadeSeconds?: number]
   sfx: [key: string]
-  panel: [image: string, ms: number]
+  panel: [image: string, ms: number, title?: string, small?: string]
   fade: [direction: 'in' | 'out', ms: number, color?: number]
   gotoArea: [id?: string]
   checkpoint: [at: Location]

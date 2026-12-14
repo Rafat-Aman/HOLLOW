@@ -287,6 +287,8 @@ export class Kit {
   spawnYaw=Math.PI
   checkpoint=new T.Vector3()
   killY=-25
+  /** Keep the world dark under the opening card until the enter script fades in. */
+  startBlack=false
   enter?:Script
   boing=0
   /** The parts of a continuous world, and the stage names that saves may hold, in story order. */

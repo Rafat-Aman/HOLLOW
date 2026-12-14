@@ -3,10 +3,12 @@ import * as T from 'three'
 import R from '@dimforge/rapier3d-compat'
 import { Chapter5 } from '../src/chapters/ch5'
 import { Chapter6 } from '../src/chapters/ch6'
+import { Epilogue } from '../src/chapters/epilogue'
 import { Character, headlamp } from '../src/characters/Character'
 import { MOVE, STEP } from '../src/config'
 import { Intent } from '../src/controllers/InputSource'
 import { Game } from '../src/game/Game'
+import * as album from '../src/game/PhotoAlbum'
 import { sound } from '../src/game/systems/Audio'
 import { ScriptRunner, WorldEvents } from '../src/game/systems/Script'
 import { down, Group } from '../src/physics/World'
@@ -740,6 +742,61 @@ describe('Chapter 7 engine',()=>{
   })
 })
 
+describe('Epilogue',()=>{
+  beforeAll(async()=>{await R.init()})
+  let yard:Epilogue
+  beforeEach(()=>{yard=new Epilogue()})
+  afterEach(()=>{
+    vi.unstubAllGlobals()
+    vi.restoreAllMocks()
+    yard.dispose()
+  })
+
+  it('walks up the porch steps from the lawn without jumping',()=>{
+    const input=new Intent()
+    const friend=new Character(0,yard,input,yard.spawn[0])
+    for(let i=0;i<70;i++) {
+      input.z=i>10 && friend.p.z<8?1:0
+      friend.tick(i*STEP)
+      yard.step(i*STEP,[friend])
+      yard.physics.step()
+    }
+    expect(friend.p.z).toBeGreaterThan(7)
+    expect(friend.p.y).toBeCloseTo(.45+MOVE.half,1)
+  })
+
+  it.each([0,2,8])('plays through to the end with %i album photos',async count=>{
+    // Zero exercises PhotoAlbum without IndexedDB. The others are in newest-first order.
+    const photos=Array.from({length:count},(_,i)=>'data:image/jpeg;base64,'+i)
+    if(count) vi.spyOn(album,'photos').mockResolvedValue(photos)
+    vi.stubGlobal('Image',class {
+      width=1536
+      height=1024
+      onload!:()=>void
+      set src(url:string) {this.url=url;this.onload()}
+      url=''
+    })
+    const screen=yard.scene.getObjectByName('sheet') as T.Mesh<T.PlaneGeometry,T.MeshBasicMaterial>
+    const drawImage=vi.fn()
+    const ctx={canvas:{},drawImage,fillRect:vi.fn(),putImageData:vi.fn(),
+      getImageData:(_x:number,_y:number,w:number,h:number)=>({data:new Uint8ClampedArray(w*h*4)})}
+    screen.material.map!.image={getContext:()=>ctx}
+    const wait=vi.fn(),panel=vi.fn(),gotoArea=vi.fn()
+    const noop=()=>{}
+    const events=new WorldEvents({lock:noop,playMusic:noop,setObjective:noop,shot:noop,walkTo:noop,
+      emote:noop,sfx:noop,wait,bubble:noop,face:noop,pan:noop,panel,fade:noop,gotoArea})
+    await yard.spots.find(s=>s.id==='e-projector')!.script!(events.context)
+    const sources=drawImage.mock.calls.map(([image])=>image.url).filter(url=>url?.startsWith('data:'))
+    expect(sources).toEqual(photos.slice(0,6))
+    const extra=count>4?[500,500]:[]
+    expect(wait.mock.calls.flat()).toEqual([1600,1600,1000,1000,...extra,2000,3000,1600])
+    expect(drawImage.mock.lastCall?.[0].url).toMatch(/photo_town\.jpg$/)
+    expect(panel.mock.calls).toEqual([['carving_four',6000],['',4200,'Some places are waiting to be discovered.'],
+      ['',5200,'Others are waiting for someone to return.']])
+    expect(gotoArea).toHaveBeenCalledExactlyOnceWith()
+  })
+})
+
 describe('Chapter worlds',()=>{
   beforeAll(async()=>{await R.init()})
 
@@ -747,7 +804,7 @@ describe('Chapter worlds',()=>{
   // an id with a look spot or a checkpoint vanishes when the other is used.
   it('gives every spot, volume and deterrent its own id',async()=>{
     const {areas}=await import('../src/chapters')
-    for(const stage of ['1a','2a','3a','4a','5a','6a','7a']) {
+    for(const stage of ['1a','2a','3a','4a','5a','6a','7a','8a']) {
       const area=areas[stage]()
       const ids=[...area.spots,...area.volumes,...area.deterrents].map(i=>i.id)
       const twice=ids.filter((id,i)=>ids.indexOf(id)!==i)

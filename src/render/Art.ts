@@ -105,7 +105,7 @@ export function disposeScene(scene: T.Scene) {
   const materials = new Set<T.Material>()
   const textures = new Set<T.Texture>()
   scene.traverse(o => {
-    if (o instanceof T.Mesh || o instanceof T.Line || o instanceof T.Sprite || o instanceof T.InstancedMesh) {
+    if (o instanceof T.Mesh || o instanceof T.Line || o instanceof T.Sprite || o instanceof T.Points) {
       if (o instanceof T.InstancedMesh) o.dispose()
       o.geometry.dispose()
       if (Array.isArray(o.material)) o.material.forEach(m => materials.add(m))

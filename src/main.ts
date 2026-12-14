@@ -12,7 +12,7 @@ import { Menus } from './ui/Menus'
 import { align, element, goBack, root } from './ui/dom'
 import { sound } from './game/systems/Audio'
 import type { Game, Start } from './game/Game'
-import { areas, chapterInfo } from './chapters'
+import { areas, chapterInfo, chapterLabel } from './chapters'
 import { persist, save } from './game/systems/Save'
 
 const debug = new URLSearchParams(location.search).get('debug') === '1'
@@ -54,7 +54,7 @@ function finished(chapter: number) {
 async function start(at: Start) {
   if (starting) return
   starting = true
-  menus.loading(at.story ? 'Chapter ' + (chapterInfo(Number(at.area[0]))?.number ?? '') : 'The Trailhead')
+  menus.loading(at.story ? chapterLabel(Number(at.area[0])) : 'The Trailhead')
   // Let the loading card paint before the synchronous world build.
   await new Promise(done => requestAnimationFrame(() => setTimeout(done, 30)))
   const { Game } = await import('./game/Game')
