@@ -126,6 +126,8 @@ export class Kit {
   readonly volumes:Volume[]=[]
   readonly spots:Spot[]=[]
   readonly boosts:Boost[]=[]
+  /** Things the area itself announces (a ride ended…): scripts can `waitFor` these like flags. */
+  readonly signals=new Set<string>()
   readonly bouncy=new Set<number>()
   readonly named=new Map<string,Named>()
   readonly waves=new T.Group()
@@ -731,6 +733,42 @@ export class Kit {
       lamp.color.setHex(g.color)
       lamp.distance=g.distance
     })
+  }
+  /** Per-tick hook (fixed 60 Hz, before physics): moving platforms and other machines. */
+  update(_time:number) {}
+  /**
+   * Giant mushrooms: [x, z, top height (world y), cap radius, bouncy?]. Stems, caps and gills are
+   * instanced (one draw call each); caps get convex colliders you can stand on; bouncy caps glow
+   * and launch whoever lands on them.
+   */
+  mushrooms(list:[number,number,number,number,boolean?][]) {
+    const dome=new T.SphereGeometry(1,18,7,0,Math.PI*2,0,Math.PI/2).scale(1,.34,1)
+    const hull=new Float32Array(dome.attributes.position.array)
+    const stems:T.Matrix4[]=[],caps:T.Matrix4[]=[],glows:T.Matrix4[]=[],gills:T.Matrix4[]=[]
+    for(const [x,z,top,r,bouncy] of list) {
+      const floor=this.heightAt(x,z),height=top-floor-r*.34
+      const at=this.world(x,floor,z)
+      const turn=this.random()*6
+      stems.push(new T.Matrix4().compose(at,new T.Quaternion().setFromAxisAngle(up,turn),new T.Vector3(r*.2,height,r*.2)))
+      const cap=new T.Matrix4().makeRotationY(turn).scale(new T.Vector3(r,r,r)).setPosition(at.x,at.y+height,at.z)
+      ;(bouncy?glows:caps).push(cap)
+      gills.push(cap.clone())
+      const points=new Float32Array(hull.length)
+      for(let i=0;i<hull.length;i+=3) {points[i]=hull[i]*r;points[i+1]=hull[i+1]*r;points[i+2]=hull[i+2]*r}
+      const collider=this.physics.fixed(R.ColliderDesc.convexHull(points)!.setTranslation(at.x,at.y+height,at.z))
+      if(bouncy) this.bouncy.add(collider.handle)
+      this.physics.fixed(R.ColliderDesc.cylinder(height/2,r*.18).setTranslation(at.x,at.y+height/2,at.z))
+    }
+    const shift=new T.Matrix4().makeTranslation(-this.o.x,-this.o.y,-this.o.z)
+    const local=(m:T.Matrix4[])=>m.map(x=>x.clone().premultiply(shift))
+    this.instances(new T.CylinderGeometry(.75,1.15,1,10,1,true).translate(0,.5,0),this.art.toon(0xf3e6c8,'mushroom_stem'),local(stems))
+    const plain=this.art.toon(0xc7a6ff,'mushroom_cap')
+    plain.emissive.set(0x2a1946)
+    if(caps.length) this.instances(dome,plain,local(caps))
+    const bright=this.art.toon(0x52ffca,'mushroom_cap')
+    bright.emissive.set(0x116355)
+    if(glows.length) this.instances(dome,bright,local(glows))
+    this.instances(new T.CircleGeometry(.96,18).rotateX(Math.PI/2),this.art.toon(0x8a6f9c),local(gills))
   }
   /** Per-frame mood. Areas override for fog and sky effects. */
   draw(alpha:number,t:number,_eye:T.Vector3,player:T.Vector3) {

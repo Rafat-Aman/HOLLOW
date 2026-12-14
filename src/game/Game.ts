@@ -210,7 +210,7 @@ export class Game {
       clearFlag:key=>{this.flags.delete(key)},
       waitFor:async(key,ms)=>{
         const end=this.time+ms/1000
-        while(!this.flags.has(key) && this.time<end) await this.wait(250)
+        while(!this.flags.has(key) && !this.area.signals.has(key) && this.time<end) await this.wait(250)
       },
       playMusic:(key,fade)=>sound.loop('music',key,fade),
       sfx:key=>sound.sfx(key),
@@ -412,6 +412,13 @@ export class Game {
       const bot=this.party[j]
       this.bots[j-1].update(bot,leader,this.trail,this.time,this.camera.visible(bot.p,1.18))
     }
+    // Cutscenes and rides hold everyone still unless a script walks them.
+    if(this.locked) for(let j=1;j<4;j++) {
+      const i=this.party[j].input
+      i.x=i.z=0
+      i.jump=i.grab=false
+      i.clearEdges()
+    }
     this.autopilot()
     if(!this.changing) {
       this.social(leader)
@@ -445,6 +452,7 @@ export class Game {
       this.timers.splice(n,1)
       t.done()
     }
+    this.area.update(this.time)
     this.area.physics.step()
   }
   private draw(alpha:number,dt:number) {

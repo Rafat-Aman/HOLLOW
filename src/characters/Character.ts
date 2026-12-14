@@ -198,8 +198,12 @@ export class Character {
       this.yaw+=this.turn*.245
       if(this.grounded) this.stepUp(dx,dz)
     }
-    v.x=steer(v.x,dx,this.grounded||this.swimming)
-    v.z=steer(v.z,dz,this.grounded||this.swimming)
+    // On a moving platform (a raft, a lift) steer relative to it, so standing still rides along.
+    const base=this.grounded?ground?.collider.parent():undefined
+    const carry=base?.isKinematic()?base.linvel():undefined
+    const cx=carry?.x??0,cz=carry?.z??0
+    v.x=steer(v.x-cx,dx,this.grounded||this.swimming)+cx
+    v.z=steer(v.z-cz,dz,this.grounded||this.swimming)+cz
     if(this.swimming) {
       const water=this.pool!
       v.y=T.MathUtils.clamp((water.level+.11-p.y)*9+.25+Math.sin(t*4)*.17,-2.8,3.5)

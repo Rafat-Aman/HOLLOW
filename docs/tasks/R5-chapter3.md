@@ -6,12 +6,12 @@ squeeze, wonder replaces fear (a glowing mushroom forest under a ceiling like a 
 then a new mystery (lizard monuments) and false hope (smoke beyond the lake: "They are wrong.").
 
 ## Progress (update as you go; the unattended runner reads it)
-- [ ] 1. Engine: moving platforms (`Character` inherits a kinematic ground body's velocity), `Kit.update(time)` hook called each tick, `lock` freezes bots too (cutscene/ride), `Kit.mushroom(...)`, glow moths and grazer billboards helpers
-- [ ] 2. `src/chapters/ch3.ts`: height function, tube, zones, stages, mood, ceiling "stars"
-- [ ] 3. 3a The squeeze (crouch crawl) and the overlook reveal cutscene
-- [ ] 4. 3b Mushroom forest: mushroom stairs down, bouncy caps, glow plants, moths, grazers, monuments
-- [ ] 5. 3c The lake: deterrent, raft ride (scripted, kinematic), far shore, smoke, chapter end
-- [ ] 6. Register chapter 3 (`chapters`, `areas` 3a/3b/3c, card `ch3_forest`), tests (seams)
+- [x] 1. Engine: moving platforms (`Character` inherits a kinematic ground body's velocity), `Kit.update(time)` hook called each tick, `lock` freezes bots too (cutscene/ride), `Kit.mushroom(...)`, glow moths and grazer billboards helpers
+- [x] 2. `src/chapters/ch3.ts`: height function, tube, zones, stages, mood, ceiling "stars"
+- [x] 3. 3a The squeeze (crouch crawl) and the overlook reveal cutscene
+- [x] 4. 3b Mushroom forest: mushroom stairs down, bouncy caps, glow plants, moths, grazers, monuments
+- [x] 5. 3c The lake: deterrent, raft ride (scripted, kinematic), far shore, smoke, chapter end
+- [x] 6. Register chapter 3 (`chapters`, `areas` 3a/3b/3c, card `ch3_forest`), tests (seams)
 - [ ] 7. Verify headless (full playthrough) and on the emulator (fps per zone), docs, commit with `scripts/commit_push.sh`, mark R5 done in `docs/PLAN.md`
 
 ## World layout (world coordinates, walk toward −z)

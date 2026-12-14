@@ -4,6 +4,7 @@ import { fbm, noise3, terrace } from '../src/world/noise'
 import { rockGeometry } from '../src/world/Kit'
 import { chapter1Height } from '../src/chapters/ch1'
 import { chapter2Height } from '../src/chapters/ch2'
+import { chapter3Height } from '../src/chapters/ch3'
 
 describe('noise', () => {
   it('is deterministic and bounded', () => {
@@ -60,6 +61,28 @@ describe('Chapter 2 ground', () => {
       expect(previous - h).toBeLessThan(2.5)
       previous = h
     }
+  })
+})
+
+describe('Chapter 3 ground', () => {
+  it('is flat under the crawl slab', () => {
+    for (let z = -1.5; z >= -8.5; z -= .5) for (let x = -1.8; x <= 1.8; x += .6) {
+      expect(Math.abs(chapter3Height(x, z))).toBeLessThan(.01)
+    }
+  })
+  it('has a walkable forest floor down to a dry lake shore', () => {
+    for (const x of [-12, 0, 3, 12]) {
+      let previous = chapter3Height(x, -26)
+      for (let z = -26.25; z > -90; z -= .25) {
+        const h = chapter3Height(x, z)
+        expect(Math.abs(previous - h)).toBeLessThan(.2)
+        previous = h
+      }
+    }
+    // The shore where the water's edge sits stays dry; the bowl is deep enough to need the raft.
+    for (let x = -24; x <= 24; x += 2) expect(chapter3Height(x, -90)).toBeGreaterThan(-12.4)
+    expect(chapter3Height(0, -110)).toBeLessThan(-15)
+    expect(chapter3Height(0, -150)).toBeGreaterThan(-11.5)
   })
 })
 
