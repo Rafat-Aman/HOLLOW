@@ -8,7 +8,7 @@ interface Rect extends Location { width: number, height: number, depth: number }
 export interface Commands {
   shot: [position: Location, target: Location, ms: number]
   pan: [position: Location, target: Location, ms: number]
-  follow: []
+  follow: [yaw?: number]
   emote: [friend: number, name: Emote]
   face: [friend: number, expression: Expression]
   walkTo: [friend: number, at: Location]

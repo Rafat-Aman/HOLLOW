@@ -15,7 +15,8 @@ export function impact(prevV:R.Vector,v:R.Vector) {
 }
 type PropKind='log'|'crate'|'stone'|'core'
 export class Loose {
-  held=false
+  releaseGrip?:()=>void
+  get held() {return !!this.releaseGrip}
   readonly prevV=new T.Vector3()
   constructor(readonly motion:Motion,readonly mesh:T.Mesh,readonly shadow:(p:T.Vector3)=>void,readonly kind?:PropKind) {}
   get p() {return this.motion.p}
@@ -40,7 +41,7 @@ export function onPlate(plate:R.Vector & {w:number,d:number},point:R.Vector) {
     point.y>=plate.y && point.y<=plate.y+1.3
 }
 export function captures(socket:R.Vector,core:R.Vector,held:boolean) {
-  return !held && Math.hypot(core.x-socket.x,core.y-socket.y,core.z-socket.z)<=.8
+  return Math.hypot(core.x-socket.x,core.y-socket.y,core.z-socket.z)<=(held?1:1.2)
 }
 /** A throw spot: a bot lifts the leader here and throws them along `dir`. */
 export interface Boost { at:T.Vector3, dir:T.Vector3 }
@@ -681,10 +682,10 @@ export class Kit {
     slab.position.y=.012
     rim.add(slab)
     this.add(rim)
-    const plate={x:at.x,y:at.y,z:at.z,w,d,pressed:false,mesh:rim}
+    const plate={x:at.x,y:at.y,z:at.z,w,d,pressed:false,locked:false,mesh:rim}
     const signal='plate:'+id
     this.sensors.push(party=>{
-      let pressed=false
+      let pressed=plate.locked
       for(const friend of party) if(!friend.doll && onPlate(plate,friend.p)) {pressed=true;break}
       if(!pressed) for(const prop of this.loose) if(!prop.held && onPlate(plate,prop.p)) {pressed=true;break}
       if(pressed===plate.pressed) return
@@ -798,15 +799,22 @@ export class Kit {
     const cup=new T.Mesh(new T.CylinderGeometry(.4,.23,.27,12).translate(0,-.34,0),
       this.art.toon(0xb6a990,'temple_stone'))
     const rim=new T.TorusGeometry(.35,.06,6,16).rotateX(Math.PI/2).translate(0,-.18,0)
-    cup.add(new T.Mesh(rim,this.art.toon(0xffc276,'bronze')))
+    const bronze=this.art.toon(0xffc276,'bronze')
+    bronze.emissive.set(0xffa12c)
+    bronze.emissiveIntensity=0
+    cup.add(new T.Mesh(rim,bronze))
     cup.position.copy(at)
     this.add(cup)
     const socket={at,mesh:cup,filled:false}
     this.sensors.push(()=>{
       if(socket.filled) return
+      let near=false
       for(let i=0;i<this.loose.length;i++) {
         const core=this.loose[i]
-        if(core.kind!=='core' || !captures(at,core.p,core.held)) continue
+        if(core.kind!=='core' || at.distanceToSquared(core.p)>9) continue
+        near=true
+        if(!captures(at,core.p,core.held)) continue
+        core.releaseGrip?.()
         const body=core.motion.body
         body.setBodyType(R.RigidBodyType.Fixed,true)
         body.setTranslation(at,true)
@@ -819,6 +827,7 @@ export class Kit {
         void sound.sfx('plate')
         break
       }
+      bronze.emissiveIntensity=near && !socket.filled?1.6:0
     })
     return socket
   }

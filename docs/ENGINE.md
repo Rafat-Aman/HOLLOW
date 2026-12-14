@@ -176,6 +176,8 @@ Distance `CAMERA.distance` 4.5 m (3 m when crouching, 5.4 m in photo mode) with 
 (snaps in fast, eases out slowly). After `CAMERA.delay` 1.5 s without looking, moving
 toward the camera swings it back behind the leader. Landings from big falls kick the FOV.
 `shot(position, target, ms)` and `follow()` are for scripted camera moves.
+The shot tracks both positions by reference. After a ride, `c.follow(yaw)` resets the
+camera at the leader with the given yaw in radians, avoiding a sweep from the old position.
 
 ## Controls
 
@@ -228,11 +230,11 @@ zone shows it and its neighbours, switches sound, and saves the furthest stage r
 | `volume(id, center, half, script, {once, when})` | Trigger: runs `script` when the leader enters (and `when(flags)` allows) |
 | `spot(kind, id, at, {label, radius, script, repeat})` | Returns a `Spot`. A `collectible` is picked up automatically and saved per chapter. A snap at a `photo` ring sets `photo:<id>` and runs the script. An `examine` prompt runs once unless `repeat: true` |
 | `lever(id, x, z, yaw, onPull, {label, kind})` | A bronze handle on a stone base with a repeatable prompt in front (+z at yaw 0). Defaults to `label: 'Pull'` and `kind: 'lever'`. Use `'crank'` for a wheel. Returns `{spot, mesh}` |
-| `plate(id, x, z, w = 1.6, d = 1.6)` | A bronze-rimmed floor plate. Its `pressed` property and the `plate:<id>` signal stay true while occupied |
+| `plate(id, x, z, w = 1.6, d = 1.6)` | A bronze-rimmed floor plate. Its `pressed` property and the `plate:<id>` signal stay true while occupied or locked |
 | `gate(id, x, y, z, w, h, d)` | A sliding stone slab centred at (x, y, z) when shut. Call `open(true)` to raise it by h or `open(false)` to lower it. Read `isOpen` for full clearance |
 | `name(id, colliders, meshes, hidden?)` | Named group that scripts `spawn` (show) and `remove` (hide) |
 | `prop(kind, x, z, y?)`, `debris(x, z, w, d, count)` | Grabbable log, crate, stone or `'core'` (an amber crystal with a teal heart and a following glow). Debris drops stones |
-| `socket(id, x, y, z)` | A stone cup with a bronze rim. Captures one released core, sets `filled` and raises `socket:<id>` permanently |
+| `socket(id, x, y, z)` | A stone cup with a bronze rim. Captures one loose or carried core, sets `filled` and raises `socket:<id>` permanently |
 | `bridge(x, z0, z1, y)`, `snap(joints, from, to)` | Jointed wobbly plank bridge (returns its joints); `snap` breaks some so planks fall |
 | `effect(id, fn)` | Run `fn` when a script calls `remove(id)`: breaking bridges, dropping things, starting a ride |
 | `boxes([[x, y, z, w, h, d, yaw?], …], material)` | Made boxes (crates, wall stones) in one draw call, each with an exact collider |
@@ -273,14 +275,19 @@ kinematic body inherits its velocity, so riders stay put without input (`Chapter
 **Plates and gates** — `Kit.step` checks plates and sockets before the chapter's `update`.
 Call `gate.open(plate.pressed)` there to link them. The position-based gate moves at 3 m/s
 after `update` and waits while any character, ragdoll part or loose prop overlaps the doorway.
-The plate sinks 5 cm on a press and rises when clear. `onPlate(plate, point)` in `Kit.ts`
+The plate sinks 5 cm on a press and rises when clear unless the chapter sets `plate.locked`.
+The Chapter 6 vault locks after the same unheld prop rests on it for 0.6 s. A friend
+alone can only hold it down temporarily. `onPlate(plate, point)` in `Kit.ts`
 checks the rectangle centred at `{x, y, z}` with full dimensions `w, d` and accepts heights
 from y through y + 1.3 m. Use the centre of a standing or crouching character or an unheld prop.
 
-**Cores and water** — A sun core has mass 3 and a 0.3 m ball collider. The pure helper
-`captures(socket, core, held)` takes two world positions and the held flag. An unheld core
-within 0.8 m of the cup centre snaps there even in flight. It becomes fixed and leaves
-`loose`, so it cannot be grabbed again. To drain a pool, call `setLevel(y)` from `update`
+**Cores and water** — A sun core has mass 3 and a 0.3 m ball collider.
+An empty socket's rim glows when a core is within 3 m. The pure helper
+`captures(socket, core, held)` measures 3D distance between world positions. Unheld cores
+snap to the cup centre within 1.2 m, even in flight. Within 1 m a carried core calls
+`releaseGrip()` to release the holder and remove the joint before snapping in. Either way
+the core becomes fixed and leaves `loose`, so it cannot be grabbed again.
+To drain a pool, call `setLevel(y)` from `update`
 using the same local coordinates as the original level, then `remove()` when dry.
 
 **Linked rings** — `src/world/Rings.ts` stores quarter turns from the inner ring outward.

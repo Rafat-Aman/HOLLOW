@@ -8,7 +8,7 @@ import { scenery, type Motion } from '../physics/World'
 import { texture } from '../render/Art'
 import { Companion } from '../world/Companion'
 import type { Actor } from '../world/Guard'
-import { Kit, onPlate, type PathPoint, type Spot } from '../world/Kit'
+import { Kit, onPlate, type Loose, type PathPoint, type Spot } from '../world/Kit'
 import { CRANKS, solved, turn } from '../world/Rings'
 
 const v=(x:number,y:number,z:number)=>new T.Vector3(x,y,z)
@@ -51,6 +51,8 @@ export class Chapter6 extends Kit {
   private machines:((leader:Actor)=>void)[]=[]
   private lift!:Motion
   private deck=new T.Group()
+  private rideEye=v(1,floor+3,-103.5)
+  private rideTarget=v(-1,floor+1,-97)
   private handle!:Spot
   private crankSpots:Spot[]=[]
   private powerTime=0
@@ -130,12 +132,12 @@ export class Chapter6 extends Kit {
     this.checkpoint.copy(this.spawn[0])
     if(stage==='6a') {
       this.sketch.start()
-      this.enter=async c=>{
-        await c.setObjective('Follow Sketch')
+      this.enter=c=>c.setObjective('Follow Sketch')
+      this.volume('6a-intro',v(0,1,.5),v(2.5,2,.65),async c=>{
         await c.bubble(3,"We're in a forbidden temple. Cool cool cool.")
         await c.bubble(2,'Touch nothing.')
         await c.bubble(3,'Define touch.')
-      }
+      })
       return
     }
     for(const id of ['6a-voices','6a-carving','6a-reveal']) this.deactivate(id)
@@ -377,10 +379,25 @@ export class Chapter6 extends Kit {
     for(const [x,z] of [[17,-52],[18,-67]]) this.prop('crate',x,z)
     const vault=this.prop('core',31.5,-61,-7.46)
     this.spot('collectible','6b-vault',v(32.5,-7.64,-65.7))
-    // If a following bot dislodges the weight, the party can still leave from inside.
+    let weight:Loose|undefined,rest=0
     let tried=false,hinted=false
     this.machines.push(({p})=>{
+      if(plate.locked) return
+      // Keep the way out clear even if a friend was holding the gate from outside.
       gate.open(plate.pressed || (p.x>27 && p.z<-54 && p.z>-68))
+      const prop=plate.pressed?this.loose.find(q=>!q.held && onPlate(plate,q.p) && q.motion.v.lengthSq()<.25):undefined
+      if(prop!==weight) {
+        weight=prop
+        rest=0
+      }
+      if(weight && (rest+=STEP)>=.6) {
+        plate.locked=true
+        this.alerts.push(async c=>{
+          void c.sfx('plate')
+          void c.sfx('stone_slide')
+          await c.bubble(2,"That'll hold it.")
+        })
+      }
       if(hinted) return
       if(onPlate(plate,p)) tried=true
       if(tried && !plate.pressed) {
@@ -652,10 +669,9 @@ export class Chapter6 extends Kit {
     await this.handle.script!(c)
     await c.bubble(3,'Sketch! Come with us!')
     await c.wait(700)
-    await c.shot(v(1,-4,-103),v(-2,-6,-92),0)
+    await c.shot(this.rideEye,this.rideTarget,0)
     this.phase='rising'
     await c.bubble(0,'Thank you, Sketch.')
-    await c.follow()
     await c.bubble(3,'Up! Up is where home is!')
     await c.bubble(1,'Is it supposed to make that noise?')
     await c.waitFor('breakdown',Infinity)
@@ -670,7 +686,7 @@ export class Chapter6 extends Kit {
     this.spawnYaw=0
     await c.checkpoint(v(0,stuck+.64,-98))
     await this.climb(c)
-    await c.follow()
+    await c.follow(PI-this.spawnYaw)
     await c.lock(false)
   }
 
@@ -699,6 +715,9 @@ export class Chapter6 extends Kit {
     const velocity=v(0,0,0)
     this.machines.push(()=>{
       const y=this.lift.p.y+.25
+      // Camera.shot keeps both locations by reference, including through the jolt.
+      this.rideEye.y=y+3
+      this.rideTarget.y=y+1
       lights.color.setHex(this.phase==='alarm' && Math.sin(this.powerTime*12)>0?0xffffff:
         this.phase==='cores'?0x453325:0xffba38)
       if(this.phase==='rising') {
@@ -810,22 +829,23 @@ export class Chapter6 extends Kit {
     flight(1,9.9,21,24.6)
     flight(9.9,4*PI,24.6,24.6)
     // The straight catch pad spans the missing stair at the east wall.
-    flight(16,23.6,28.2,31.35)
-    flight(23.6,24,31.35,31.35)
+    // Leave 1.2 m level before each bronze lip, keeping the ramps below 25° at r=8.
+    flight(16,22.8,28.2,31.35)
+    flight(22.8,24,31.35,31.35)
     gap(24,31.35)
     flight(25.2,36,31.75,36.2)
     flight(36,37.7,36.2,36.2)
     flight(37.7,45,36.2,39.2)
     // A separate breakaway slab spans 45..46.6.
-    flight(46.6,50.85,39.2,40.95)
-    flight(50.85,51.2,40.95,40.95)
-    gap(51.2,40.95)
-    flight(52.4,61.4,41.35,45.05)
+    flight(46.6,50,39.2,40.75)
+    flight(50,51.2,40.75,40.75)
+    gap(51.2,40.75)
+    flight(52.4,61.4,41.15,45.05)
     flight(61.4,63,45.05,45.05)
-    flight(63,67.25,45.05,46.8)
-    flight(67.25,67.6,46.8,46.8)
-    gap(67.6,46.8)
-    flight(68.8,74.7,47.2,49.6)
+    flight(63,66.4,45.05,46.6)
+    flight(66.4,67.6,46.6,46.6)
+    gap(67.6,46.6)
+    flight(68.8,74.7,47,49.6)
     flight(74.7,24*PI,49.6,49.6)
     const steps=mergeGeometries(stairs).toNonIndexed()
     steps.computeVertexNormals()
@@ -837,7 +857,7 @@ export class Chapter6 extends Kit {
       this.volume('6c-landing'+i,v(p.x,p.y+.55,p.z),v(1.4,.55,1.35),async c=>{
         this.spawnYaw=[PI,0,PI][i]
         await c.checkpoint(v(p.x,p.y+.64,p.z))
-      })
+      },{when:()=>this.checkpoint.y<p.y})
     }
     const at=point(45.8,39,8.1)
     const slab=this.block(at.x,at.y,at.z,1.88,.4,2.04,this.art.toon(0xc47c54,'temple_stone'))
@@ -859,15 +879,22 @@ export class Chapter6 extends Kit {
       slab.mesh.position.y=at.y+.03*Math.sin(drop*45)-8.5*t*t
       slab.mesh.visible=t<1.4
     })
-    this.volume('6c-fall',v(0,4,-98),v(13,14,10),async c=>{
-      await c.lock(true)
-      drop=-1
-      slab.mesh.position.copy(at)
-      slab.mesh.visible=true
-      slab.collider.setEnabled(true)
-      await c.respawn()
-      await c.lock(false)
-    },{once:false,when:()=>this.phase==='climb'})
+    // A lower turn can catch a fall well above the bottom, even as a ragdoll.
+    let recovering=false
+    this.machines.push(({p})=>{
+      if(this.phase!=='climb' || recovering || p.y>=this.checkpoint.y-4) return
+      recovering=true
+      this.alerts.push(async c=>{
+        await c.lock(true)
+        drop=-1
+        slab.mesh.position.copy(at)
+        slab.mesh.visible=true
+        slab.collider.setEnabled(true)
+        await c.respawn()
+        await c.lock(false)
+        recovering=false
+      })
+    })
   }
 
   update(_time:number,party:readonly Actor[]) {

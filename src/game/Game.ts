@@ -224,7 +224,10 @@ export class Game {
       gotoArea:id=>this.gotoArea(id),
       shot:(p,target,ms)=>camera.shot(p,target,ms),
       pan:(p,target,ms)=>camera.shot(p,target,ms),
-      follow:()=>camera.follow(),
+      follow:yaw=>{
+        camera.follow()
+        if(yaw!==undefined) camera.reset(yaw)
+      },
       emote:(id,name)=>this.emote(this.party[id],name),
       face:(id,name)=>this.party[id].anim.react(name,2),
       ragdoll:id=>this.party[id].flop(),

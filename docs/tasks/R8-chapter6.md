@@ -21,7 +21,25 @@ climb up a spiral of broken stairs.
 - [x] 3. 6b the hall: the dynamo and three side chambers (gallery, vault, cistern), the seal and cranks, the alarm and the escape, Sketch's lever
 - [x] 4. 6c the shaft: the ride, the breakdown, the climb, the end
 - [x] 5. Art: the story panel `temple_lift` (see Art); register chapter 6 (`chapters`, `areas` 6a/6b/6c, card `ch6_temple`), tests (heights, rings)
-- [ ] 6. Verify headless (full playthrough, caught once in the escape, stages 6b/6c) and on the emulator (fps per zone), docs, commit with `scripts/commit_push.sh`, mark R8 done in `docs/PLAN.md`
+- [x] 6. Verify headless (full playthrough, caught once in the escape, stages 6b/6c) and on the emulator (fps per zone), docs, commit with `scripts/commit_push.sh`, mark R8 done in `docs/PLAN.md`
+
+## Result (2026-12-14)
+Implemented by Codex (items 1–5 and one round of fixes), reviewed and verified by Claude.
+Headless: 6a → 6c plays start to end: Sketch leads to the carving (`temple_lift` panel, painted
+for this chapter) and the balcony reveal; in the hall all three cores are carried to the dynamo
+(the vault crate locks the plate and the gate stays open; the boost to the gallery shelf; the
+cistern drained together), the power cutscene, the seal solved with A, B, B, C, the alarm, being
+caught by the running guards returns to the seal with the guards reset, the lift with Sketch's
+lever, the ride and the breakdown, the climb (hop, boost and ledge, three gaps, the crumbling slab)
+and the end card (Chapter 7 unlocked). Stages 6b/6c start correctly. Emulator: 60 fps at fifteen
+spots across all three zones (35–118 draw calls, ≤ 125k triangles; the ride, seeing hall and shaft,
+peaks at about 133 calls). Typecheck clean, 77 tests pass, build passes.
+Fixed after the first playthrough: following friends knocked the crate off the plate (the plate
+now latches), carried cores missed the sockets by centimetres (1.2 m capture, a socket takes a core
+from a friend's hands, rims glow nearby), the intro chatter delayed the carving (now a volume), the
+ride camera went behind the masonry (a scripted camera rises with the lift), and a missed jump on
+the spiral's upper turn fell onto the lower turn (falls are caught 4 m below the last checkpoint;
+1.2 m run-up before every gap).
 
 ## Engine (item 1)
 - **Repeatable interact.** `spot('examine', id, at, {label, radius, script, repeat: true})`: Game

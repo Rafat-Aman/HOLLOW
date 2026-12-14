@@ -10,7 +10,7 @@ import { Game } from '../src/game/Game'
 import { sound } from '../src/game/systems/Audio'
 import { ScriptRunner, WorldEvents } from '../src/game/systems/Script'
 import { down, Group } from '../src/physics/World'
-import { take, toss } from '../src/social/Grab'
+import { release, take, toss } from '../src/social/Grab'
 import { Companion, stepCompanion } from '../src/world/Companion'
 import { hears } from '../src/world/Guard'
 import { captures, impact, Kit, onPlate } from '../src/world/Kit'
@@ -54,11 +54,11 @@ it('tests the whole plate footprint from the surface through 1.3 m above it',()=
   }
 })
 
-it('captures only unheld cores inside a 3D radius of 0.8 m',()=>{
+it.each([[false,1.2],[true,1]] as const)('captures cores in a 3D radius (held=%s, radius=%s)',(held,radius)=>{
   const at={x:0,y:0,z:0}
-  expect(captures(at,at,true)).toBe(false)
-  expect(captures(at,{...at,y:.8},false)).toBe(true)
-  expect(captures(at,{x:.5,y:.5,z:.5},false)).toBe(false)
+  expect(captures(at,{...at,y:radius},held)).toBe(true)
+  expect(captures(at,{...at,y:radius,x:.01},held)).toBe(false)
+  expect(captures(at,{x:.5,y:.5,z:.5},held)).toBe(true)
 })
 
 describe('linked rings',()=>{
@@ -183,13 +183,14 @@ describe('area mechanics',()=>{
   it('snaps one released core into a socket and keeps its lamp and fixed body there',()=>{
     const socket=kit.socket('west',1,1,2)
     const crate=kit.prop('crate',1,2,1)
-    const core=kit.prop('core',1.7,2,1)
+    const core=kit.prop('core',2.1,2,1)
+    const friend=new Character(1,kit,new Intent(),new T.Vector3(2.1,.68,1.08))
     expect(core.motion.body.mass()).toBeCloseTo(3)
     expect(core.motion.body.collider(0).radius()).toBeCloseTo(.3)
-    core.held=true
-    kit.step(0,[])
+    take(friend,core)
+    kit.step(0,[friend])
     expect(socket.filled).toBe(false)
-    core.held=false
+    release(friend)
     const spare=kit.prop('core',1.6,2,1)
     kit.step(STEP,[])
     kit.finish()
@@ -202,6 +203,34 @@ describe('area mechanics',()=>{
     kit.draw(1,0,new T.Vector3(),socket.at)
     expect(core.mesh.position).toEqual(socket.at)
     expect(kit.scene.children.find(o=>o instanceof T.PointLight)?.position).toEqual(socket.at)
+  })
+
+  it('lights an empty rim near a core and releases the real grip joint before capture',()=>{
+    const socket=kit.socket('east',0,1,0)
+    const rim=socket.mesh.children[0] as T.Mesh<T.BufferGeometry,T.MeshToonMaterial>
+    const friend=new Character(2,kit,new Intent(),new T.Vector3(0,.68,-1.75))
+    const core=kit.prop('core',0,-2.9,1)
+    kit.step(0,[friend])
+    expect(rim.material.emissiveIntensity).toBeGreaterThan(0)
+    core.p.z=-3.1
+    kit.step(STEP,[friend])
+    expect(rim.material.emissiveIntensity).toBe(0)
+    core.motion.body.setTranslation({x:0,y:1,z:-.83},true)
+    core.motion.reset()
+    take(friend,core)
+    const grip=friend.joint!
+    expect(grip.isValid()).toBe(true)
+    kit.step(2*STEP,[friend])
+    kit.physics.step()
+    expect(grip.isValid()).toBe(false)
+    expect(friend.joint).toBeUndefined()
+    expect(friend.held).toBeUndefined()
+    expect(core.held).toBe(false)
+    expect(core.p).toEqual(socket.at)
+    expect(core.motion.body.isFixed()).toBe(true)
+    expect(kit.loose).not.toContain(core)
+    expect(socket.filled).toBe(true)
+    expect(rim.material.emissiveIntensity).toBe(0)
   })
 
   it('slides at 3 m/s and waits for both a character and a protruding crate before closing',()=>{
@@ -434,7 +463,25 @@ describe('Chapter 6 crossings',()=>{
     return {leader:friends[0],helper:friends[1],tick}
   }
 
-  it('lets a crate hold the vault open while all four friends are away',()=>{
+  it('releases the vault plate after a friend steps off or a weight leaves too soon',()=>{
+    const {leader,tick}=party('6b')
+    leader.place(new T.Vector3(20,-7.36,-55))
+    tick(90)
+    expect(area.signals.has('plate:vault')).toBe(true)
+    leader.place(area.spawn[0])
+    tick(90)
+    expect(area.signals.has('plate:vault')).toBe(false)
+    const crate=area.loose.find(p=>p.kind==='crate')!
+    crate.motion.body.setTranslation({x:20,y:-7.6,z:-55},true)
+    tick(30)
+    expect(area.signals.has('plate:vault')).toBe(true)
+    crate.motion.body.setTranslation({x:17,y:-7.5,z:-52},true)
+    tick(90)
+    expect(area.signals.has('plate:vault')).toBe(false)
+    expect(area.physics.ray({x:26,y:-7,z:-61},{x:1,y:0,z:0},2,Group.world)).not.toBeNull()
+  })
+
+  it('keeps the vault open after a settled crate is knocked off the plate',()=>{
     const {tick}=party('6b')
     const crate=area.loose.find(p=>p.kind==='crate')!
     crate.motion.body.setTranslation({x:20,y:-7.5,z:-55},true)
@@ -444,7 +491,37 @@ describe('Chapter 6 crossings',()=>{
     expect(doorway()).toBeNull()
     crate.motion.body.setTranslation({x:17,y:-7.5,z:-52},true)
     tick(90)
-    expect(doorway()).not.toBeNull()
+    expect(area.signals.has('plate:vault')).toBe(true)
+    expect(doorway()).toBeNull()
+  })
+
+  it('recovers once from a lower flight above y=18 and restores the broken slab',async()=>{
+    const {leader,tick}=party('6c')
+    area.checkpoint.set(-7.95,36.84,-98.85)
+    const slab=new T.Vector3(8.1*Math.sin(45.8/8),39.84,-98+8.1*Math.cos(45.8/8))
+    leader.place(slab)
+    tick(70)
+    expect(area.physics.ray(slab,down,1,Group.world)).toBeNull()
+    area.alerts.length=0
+    leader.place(new T.Vector3(0,21.6,-91.1))
+    tick(10)
+    const respawn=vi.fn(()=>leader.place(area.checkpoint))
+    const events=new WorldEvents({lock:()=>{},respawn})
+    for(const script of area.alerts) await script(events.context)
+    expect(respawn).toHaveBeenCalledTimes(1)
+    tick()
+    expect(area.physics.ray(slab,down,1,Group.world)).not.toBeNull()
+  })
+
+  it('leaves at least a metre of level stone before each jump',()=>{
+    party('6c')
+    for(const [lip,y] of [[24,31.35],[51.2,40.75],[67.6,46.6]]) {
+      for(const offset of [1.1,.6,.05]) {
+        const angle=(lip-offset)/8
+        const above={x:8*Math.sin(angle),y:y+1,z:-98+8*Math.cos(angle)}
+        expect(area.physics.ray(above,down,2,Group.world)?.timeOfImpact).toBeCloseTo(1)
+      }
+    }
   })
 
   it.each(['6b','6c'] as const)('lands a bot throw on the high shelf in %s',stage=>{

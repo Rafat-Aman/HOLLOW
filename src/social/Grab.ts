@@ -13,7 +13,7 @@ export function release(c:Character) {
   if(target instanceof Character) {
     target.heldBy=undefined
     target.immunity=.65
-  } else if(target) target.held=false
+  } else if(target) target.releaseGrip=undefined
   if(c.joint) c.area.physics.world.removeImpulseJoint(c.joint,true)
   c.joint=c.held=c.hanging=undefined
   c.lifting=false
@@ -37,7 +37,7 @@ export function take(c:Character,target:Character|Loose,boost=false) {
     target.heldBy=c
     target.anim.react('laugh',1.25)
     sound.giggle(target.p)
-  } else target.held=true
+  } else target.releaseGrip=()=>release(c)
   const grip=anchor(c)
   if(c.lifting && friend) target.warp(temp.copy(c.p).add(grip))
   const link=friend&&!c.lifting?

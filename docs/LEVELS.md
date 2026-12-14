@@ -55,6 +55,15 @@ zone, and make neighbouring pieces agree where they meet (a unit test like
   the leader (`'leader'`, within 4 m). Drive it from the area's `update`/`draw`, gate the last
   volume on it (`when: () => guide.done`), and spawn trouble ahead of it from `update` (Chapter 5's
   patrol near the temple).
+- Puzzles (Chapter 6 on) must be solvable by one player whose friends only follow: weights on a
+  `plate` (latch the plate once a prop has rested on it, or following friends knock it off),
+  carried `core`s dropped into a `socket` (it takes a core from a friend's hands within 1 m),
+  repeatable `lever`s and cranks driving pure, unit-tested logic (`src/world/Rings.ts`), and
+  "all together" moments as scripted `gather`s. Count on the bots for throws (`boost`), never
+  for staying behind.
+- Climbs: keep at least 1 m of level run-up before each gap and mark the lip. When a route
+  passes over itself (a spiral), catch falls relative to the last checkpoint (respawn once the
+  leader is 4 m below it) instead of with one volume at the bottom.
 - End a chapter with `gotoArea()` from the last volume (or an `examine` spot).
 - Friends: 0 Mira, 1 Jonah, 2 Tess, 3 Kai. Keep lines short; the bubble shows for about
   1.2 s plus 55 ms per character.
