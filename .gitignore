@@ -53,3 +53,5 @@ server/node_modules/
 coverage/
 
 CLAUDE.md
+# Local commit/push tooling
+scripts/commit_push.sh
