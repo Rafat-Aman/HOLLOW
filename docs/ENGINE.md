@@ -229,7 +229,8 @@ zone shows it and its neighbours, switches sound, and saves the furthest stage r
 | `name(id, colliders, meshes, hidden?)` | Named group that scripts `spawn` (show) and `remove` (hide) |
 | `prop(kind, x, z, y?)`, `debris(x, z, w, d, count)` | Grabbable props; falling rocks |
 | `bridge(x, z0, z1, y)`, `snap(joints, from, to)` | Jointed wobbly plank bridge (returns its joints); `snap` breaks some so planks fall |
-| `effect(id, fn)` | Run `fn` when a script calls `remove(id)`: breaking bridges, dropping things |
+| `effect(id, fn)` | Run `fn` when a script calls `remove(id)`: breaking bridges, dropping things, starting a ride |
+| `mushrooms([[x, z, top, radius, bouncy?], …])` | Giant mushrooms, instanced (stems, caps, glowing bouncy caps, gills: one draw call each); caps get walkable convex colliders, bouncy ones launch whoever lands on them. Overlapping caps 2 m apart in height make a staircase |
 | `floorDecal(key, x, z, w, h, yaw)` | A picture lying on the ground (footprints) |
 | `instances`, `boulder`, `stone`, `ball`, `plants`, `decal` | Instanced scenery, faceted boulders (one with a collider), ball colliders, plant billboards, wall pictures (frames of a sheet) |
 | `glow(x, y, z, color, intensity, distance)` | A glow halo; the four nearest the player get the four real point lights, so place as many as you like |
@@ -237,7 +238,13 @@ zone shows it and its neighbours, switches sound, and saves the furthest stage r
 
 Area fields: `id`, `title`, `chapter`, `music`, `ambient`, `spawn` (up to 4 points, leader
 first), `spawnYaw`, `checkpoint`, `killY` (fall below → fade and respawn), `enter` script,
-`bouncy` collider handles. Call `finish()` at the end of the constructor.
+`bouncy` collider handles, `signals` (strings the area raises for scripts' `waitFor`, e.g. a ride
+ending). Call `finish()` at the end of the constructor.
+
+Machines: override `update(time)`; `Game` calls it every fixed tick just before the physics
+step. A moving platform is a kinematic velocity-based body (`physics.create(RigidBodyDesc
+.kinematicVelocityBased(), …, scenery)`) whose velocity `update` sets; a friend standing on any
+kinematic body inherits its velocity, so riders stay put without input (`Chapter3` raft).
 
 Boundaries come in three layers: natural barriers first (cliffs, dense trees, boulders,
 water), then **deterrents** that explain themselves (the cave mouth's "Group photo first!"),
@@ -251,8 +258,9 @@ delays a door. Every script talks to the world through a `ScriptContext`
 whose commands (`bubble`, `hint`, `playMusic`, `sfx`, `shot`, `pan`, `follow`, `emote`,
 `face`, `ragdoll`, and the rest listed in `Commands`) come from `WorldEvents`.
 `bubble`, `caption` and `wait` resolve after their duration in game time (they pause with
-the game); `lock` takes control from the player; `walkTo`/`gather` drive any friend;
-`waitFor(flag, ms)` resolves when a flag is set (or times out) and `clearFlag` resets one; the
+the game); `lock` takes control from the player and holds the bots still too (scripted
+`walkTo`/`gather` still move them); `walkTo`/`gather` drive any friend;
+`waitFor(flag, ms)` resolves when a flag or an area signal is set (or times out) and `clearFlag` resets one; the
 leader's shout sets flag `shout`. `gotoArea()` ends the chapter (`gotoArea(id)` still fades to a stage or another area, but
 inside a chapter friends just walk).
 `WorldEvents.subscribe` sees every command before it runs; multiplayer will replicate

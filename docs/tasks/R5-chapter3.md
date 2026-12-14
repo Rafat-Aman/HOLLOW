@@ -12,7 +12,15 @@ then a new mystery (lizard monuments) and false hope (smoke beyond the lake: "Th
 - [x] 4. 3b Mushroom forest: mushroom stairs down, bouncy caps, glow plants, moths, grazers, monuments
 - [x] 5. 3c The lake: deterrent, raft ride (scripted, kinematic), far shore, smoke, chapter end
 - [x] 6. Register chapter 3 (`chapters`, `areas` 3a/3b/3c, card `ch3_forest`), tests (seams)
-- [ ] 7. Verify headless (full playthrough) and on the emulator (fps per zone), docs, commit with `scripts/commit_push.sh`, mark R5 done in `docs/PLAN.md`
+- [x] 7. Verify headless (full playthrough) and on the emulator (fps per zone), docs, commit with `scripts/commit_push.sh`, mark R5 done in `docs/PLAN.md`
+
+## Result (2026-12-14)
+Implemented by Claude (Codex at its limit). Headless: 3a → 3c plays start to end (standing is
+blocked by the slab, crouching passes; reveal; the five mushroom stairs without a ragdoll; monument
+and grazer scenes; the deterrent pushes swimmers back, also along the side walls; the raft ride;
+end card). Bounce to the high shelf collects `3b-high`. Stages 3b/3c start correctly. Emulator:
+60 fps in every zone (45–139 draw calls, 31–88k triangles). Notes: the overlook is a rock `wall`
+block (exact top), not terrain; the raft is kinematic velocity-based and raises signal `landed`.
 
 ## World layout (world coordinates, walk toward −z)
 | Zone id | z range | Floor | What |

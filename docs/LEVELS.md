@@ -41,6 +41,9 @@ zone, and make neighbouring pieces agree where they meet (a unit test like
 - Cutscenes go in `examine` spots: `lock(true)`, `gather`, captions, camera `pan`/`shot`/
   `follow`, `shake`, `debris`, `ragdoll`, `panel('<story image>', ms)`, then `lock(false)`
   and a clear objective and hint. Script coordinates are world coordinates.
+- Rides and machines: a kinematic body moved in `update(time)`, started by an `effect` that a
+  script triggers with `remove(id)`; the area adds a `signals` entry when it is done and the
+  script `waitFor`s it (see the Chapter 3 raft).
 - End a chapter with `gotoArea()` from the last volume.
 - Friends: 0 Mira, 1 Jonah, 2 Tess, 3 Kai. Keep lines short; the bubble shows for about
   1.2 s plus 55 ms per character.
