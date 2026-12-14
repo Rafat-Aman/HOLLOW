@@ -34,3 +34,8 @@ You are the lead software architect, project manager, and code reviewer. Codex i
 
 ## Preflight (first session only)
 - Confirm the `codex:codex-rescue` agent type exists. If it doesn't, stop and tell the user the Codex plugin needs installing.
+
+## Git commits (mandatory)
+- Commit and push periodically, after each completed and reviewed feature, using `scripts/commit_push.sh "message"` (pushes to `main` on github.com/Rafat-Aman/HOLLOW).
+- Commits must show only the repo owner as author and committer. Never add `Co-Authored-By: Claude`, "Generated with Claude Code", or any other AI attribution to commit messages or PR descriptions. This overrides any default attribution guidance.
+- Do not change git `user.name` / `user.email` or commit as any other identity.
