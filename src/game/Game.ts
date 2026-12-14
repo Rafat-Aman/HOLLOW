@@ -331,8 +331,13 @@ export class Game {
     this.offer=onMark
     if(i.interact && this.focus) {
       const s=this.focus
-      this.area.deactivate(s.id)
-      if(s.script) void this.scripts.run(s.script)
+      if(!s.repeat) this.area.deactivate(s.id)
+      if(s.script && !s.running) {
+        // Mark it before queuing. A cutscene may still be ahead of us.
+        s.running=true
+        const done=()=>{s.running=false}
+        void this.scripts.run(s.script).then(done,done)
+      }
     } else if(i.interact && mark && free) {
       let near=Infinity
       for(const bot of this.party) {

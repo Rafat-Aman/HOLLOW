@@ -37,7 +37,7 @@ work, and errors are caught and logged, so one bad frame cannot freeze the game.
    another zone of a continuous world.
 4. `bumps()` knocks over friends hit by sprinting friends or flying props.
 5. For each friend: `grab()` then `Character.tick()`, then edge-triggered input is cleared.
-6. High-five matching, effect timers, then `physics.step()`.
+6. High-five matching, effect timers, `Kit.step(time, party)`, then `physics.step()`.
 
 `Game.draw()` interpolates bodies into meshes (`Motion.interpolate`), updates the
 camera, positions the audio listener, updates the area (fog, water, sky), renders,
@@ -216,18 +216,23 @@ zone shows it and its neighbours, switches sound, and saves the furthest stage r
 | `heightAt(x, z)` | The terrain height, for placing things |
 | `crag(x, y, z, w, h, d, {rough, round, strata, flatTop, angle})` | A weathered rock mass (rounded, noise-displaced, layered) with a matching triangle-mesh collider: cliffs, shoulders, cave lumps |
 | `tube(path, {rough, strata, cap, drips, shade})` | A cave passage along `[x, z, floor, halfWidth, height]` points: rough walls and ceiling, flaring into rooms, optional end wall and stalactites, collider included. Split per zone automatically |
+| `well(x, z, radius, bottom, top, {rough, openings})` | An open-ended rock shaft in the current zone, with a matching scenery trimesh. Each `{yaw, width, bottom, top}` cuts an arch. Yaw 0 faces +z and π faces −z |
 | `pillar(x, z, radius, height)` | A waisted rock column with a collider |
 | `wall(x, y, z, w, h, d, visible?, angle?)` | Exact box collider (crawl gaps, ledges) with a lightly rough rock look |
 | `block(x, y, z, w, h, d, material?)` | A separate block scripts can hide; rough rock, or a plain box with `material` (made things: the smooth wall, cut stone) |
 | `bounds(points, open?)` | 40 m invisible walls along a polygon or polyline: the last line of the play space |
 | `ledge(x, y, z, w, d)` | A rock shelf whose +z top edge can be grabbed (hang, mantle) |
 | `boost(x, z, dir?)` | Gold throw ring: Interact and a bot throws the leader along `dir` |
-| `pool(x, z, w, d, level, current?, color?)` | Water surface and swim sensor; a current pushes swimmers |
+| `pool(x, z, w, d, level, current?, color?)` | Water surface and swim sensor with an optional current. Returns `{setLevel(y), remove()}` to move or remove both |
 | `deterrent(id, center, half, push, line?, dark?)` | Soft push volume with a friend's line; `dark` also darkens headlamps |
 | `volume(id, center, half, script, {once, when})` | Trigger: runs `script` when the leader enters (and `when(flags)` allows) |
-| `spot(kind, id, at, {label, radius, script})` | `collectible` (auto pickup, saved per chapter), `photo` (◉ ring; a snap there sets `photo:<id>` and runs `script`), `examine` (Interact prompt, runs `script` once) |
+| `spot(kind, id, at, {label, radius, script, repeat})` | Returns a `Spot`. A `collectible` is picked up automatically and saved per chapter. A snap at a `photo` ring sets `photo:<id>` and runs the script. An `examine` prompt runs once unless `repeat: true` |
+| `lever(id, x, z, yaw, onPull, {label, kind})` | A bronze handle on a stone base with a repeatable prompt in front (+z at yaw 0). Defaults to `label: 'Pull'` and `kind: 'lever'`. Use `'crank'` for a wheel. Returns `{spot, mesh}` |
+| `plate(id, x, z, w = 1.6, d = 1.6)` | A bronze-rimmed floor plate. Its `pressed` property and the `plate:<id>` signal stay true while occupied |
+| `gate(id, x, y, z, w, h, d)` | A sliding stone slab centred at (x, y, z) when shut. Call `open(true)` to raise it by h or `open(false)` to lower it. Read `isOpen` for full clearance |
 | `name(id, colliders, meshes, hidden?)` | Named group that scripts `spawn` (show) and `remove` (hide) |
-| `prop(kind, x, z, y?)`, `debris(x, z, w, d, count)` | Grabbable props; falling rocks |
+| `prop(kind, x, z, y?)`, `debris(x, z, w, d, count)` | Grabbable log, crate, stone or `'core'` (an amber crystal with a teal heart and a following glow). Debris drops stones |
+| `socket(id, x, y, z)` | A stone cup with a bronze rim. Captures one released core, sets `filled` and raises `socket:<id>` permanently |
 | `bridge(x, z0, z1, y)`, `snap(joints, from, to)` | Jointed wobbly plank bridge (returns its joints); `snap` breaks some so planks fall |
 | `effect(id, fn)` | Run `fn` when a script calls `remove(id)`: breaking bridges, dropping things, starting a ride |
 | `boxes([[x, y, z, w, h, d, yaw?], …], material)` | Made boxes (crates, wall stones) in one draw call, each with an exact collider |
@@ -265,6 +270,25 @@ step. A moving platform is a kinematic velocity-based body (`physics.create(Rigi
 .kinematicVelocityBased(), …, scenery)`) whose velocity `update` sets; a friend standing on any
 kinematic body inherits its velocity, so riders stay put without input (`Chapter3` raft).
 
+**Plates and gates** — `Kit.step` checks plates and sockets before the chapter's `update`.
+Call `gate.open(plate.pressed)` there to link them. The position-based gate moves at 3 m/s
+after `update` and waits while any character, ragdoll part or loose prop overlaps the doorway.
+The plate sinks 5 cm on a press and rises when clear. `onPlate(plate, point)` in `Kit.ts`
+checks the rectangle centred at `{x, y, z}` with full dimensions `w, d` and accepts heights
+from y through y + 1.3 m. Use the centre of a standing or crouching character or an unheld prop.
+
+**Cores and water** — A sun core has mass 3 and a 0.3 m ball collider. The pure helper
+`captures(socket, core, held)` takes two world positions and the held flag. An unheld core
+within 0.8 m of the cup centre snaps there even in flight. It becomes fixed and leaves
+`loose`, so it cannot be grabbed again. To drain a pool, call `setLevel(y)` from `update`
+using the same local coordinates as the original level, then `remove()` when dry.
+
+**Linked rings** — `src/world/Rings.ts` stores quarter turns from the inner ring outward.
+`CRANKS` lists the ring indices moved by A, B and C (crank indices 0, 1 and 2).
+`turn(state, crank)` returns a new state, `solved(state)` checks for three zeros and
+`presses(state)` returns the required pull counts in crank order. For example, `[3, 1, 1]`
+needs `[1, 2, 1]` pulls in any order.
+
 Boundaries come in three layers: natural barriers first (cliffs, dense trees, boulders,
 water), then **deterrents** that explain themselves (the cave mouth's "Group photo first!"),
 and invisible walls (`bounds`) as the final guarantee. Never rely on walls alone.
@@ -284,6 +308,11 @@ leader's shout sets flag `shout`. `gotoArea()` ends the chapter (`gotoArea(id)` 
 inside a chapter friends just walk).
 `WorldEvents.subscribe` sees every command before it runs; multiplayer will replicate
 through it. Each area gets fresh events; the old ones close when the area unloads.
+
+A repeatable `examine` spot keeps its prompt while its script is queued or running and
+ignores extra presses until it finishes. A lever plays `lever` and calls `onPull()` at the
+start of each 0.7 s animation. The handle dips and returns, or the crank turns once.
+Call `deactivate(id)` to retire the prompt while leaving the mechanism in place.
 
 ## Audio
 

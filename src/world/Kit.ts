@@ -1,9 +1,9 @@
 import * as T from 'three'
 import R from '@dimforge/rapier3d-compat'
 import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js'
-import { STEP } from '../config'
+import { MOVE, STEP } from '../config'
 import { Art, disposeScene, texture } from '../render/Art'
-import { Physics, scenery, Group, type Motion } from '../physics/World'
+import { Physics, scenery, Group, groups, type Motion } from '../physics/World'
 import { sound } from '../game/systems/Audio'
 import type { Script } from '../game/systems/Script'
 import { fbm, noise3 } from './noise'
@@ -13,10 +13,11 @@ export type Height = (x:number,z:number) => number
 export function impact(prevV:R.Vector,v:R.Vector) {
   return prevV.y < -2 && Math.hypot(prevV.x,prevV.y,prevV.z)-Math.hypot(v.x,v.y,v.z)>4
 }
+type PropKind='log'|'crate'|'stone'|'core'
 export class Loose {
   held=false
   readonly prevV=new T.Vector3()
-  constructor(readonly motion:Motion,readonly mesh:T.Mesh,readonly shadow:(p:T.Vector3)=>void) {}
+  constructor(readonly motion:Motion,readonly mesh:T.Mesh,readonly shadow:(p:T.Vector3)=>void,readonly kind?:PropKind) {}
   get p() {return this.motion.p}
 }
 export interface Ledge { x:number, z:number, y:number, half:number }
@@ -31,7 +32,15 @@ export interface Volume {
 export type SpotKind = 'examine' | 'collectible' | 'photo'
 export interface Spot {
   kind:SpotKind, id:string, at:T.Vector3, radius:number, label:string, active:boolean,
-  mesh:T.Object3D, script?:Script
+  mesh:T.Object3D, script?:Script, repeat:boolean, running:boolean
+}
+/** The plate's centre is on its resting top face. */
+export function onPlate(plate:R.Vector & {w:number,d:number},point:R.Vector) {
+  return Math.abs(point.x-plate.x)<=plate.w/2 && Math.abs(point.z-plate.z)<=plate.d/2 &&
+    point.y>=plate.y && point.y<=plate.y+1.3
+}
+export function captures(socket:R.Vector,core:R.Vector,held:boolean) {
+  return !held && Math.hypot(core.x-socket.x,core.y-socket.y,core.z-socket.z)<=.8
 }
 /** A throw spot: a bot lifts the leader here and throws them along `dir`. */
 export interface Boost { at:T.Vector3, dir:T.Vector3 }
@@ -50,6 +59,10 @@ export interface TerrainOptions {
 export interface Zone { id:string, near:string[], music?:string, ambient?:string, stage?:string }
 /** A point on a cave passage: centre (x, z), floor level y, half width w and ceiling height h. */
 export type PathPoint = [x:number,z:number,y:number,w:number,h:number]
+export interface WellOptions {
+  rough?:number
+  openings?:{yaw:number,width:number,bottom:number,top:number}[]
+}
 export interface TubeOptions {
   /** Relative bumpiness of the walls (0.1 = walls wander by 10% of the width). */
   rough?:number, strata?:number, step?:number, arc?:number,
@@ -135,6 +148,9 @@ export class Kit {
   readonly volumes:Volume[]=[]
   readonly spots:Spot[]=[]
   readonly boosts:Boost[]=[]
+  private sensors:((party:readonly Actor[])=>void)[]=[]
+  private animateLevers:(()=>void)[]=[]
+  private gates:{motion:Motion,mesh:T.Mesh,step:(party:readonly Actor[])=>void}[]=[]
   /** Things the area itself announces (a ride ended…): scripts can `waitFor` these like flags. */
   readonly signals=new Set<string>()
   /** Scripts the area wants run (a guard spotted the leader…); `Game` runs and clears them. */
@@ -462,6 +478,65 @@ export class Kit {
     }
     this.root=before
   }
+  /** An uncapped shaft. Align the grid with each jamb and bend the lintel into an arch. */
+  well(x:number,z:number,radius:number,bottom:number,top:number,o:WellOptions={}) {
+    const at=this.world(x,0,z),rough=o.rough??.08,tau=2*Math.PI
+    const angles=[0,tau],heights=[bottom,top]
+    const holes=(o.openings??[]).map(h=>{
+      const half=Math.asin(Math.min(1,h.width/(2*radius)))
+      const rise=Math.min(h.width/2,(h.top-h.bottom)/2),spring=h.top-rise
+      for(let i=-4;i<=4;i++) angles.push(T.MathUtils.euclideanModulo(h.yaw+half*i/4,tau))
+      heights.push(clamp(h.bottom,bottom,top),clamp(spring,bottom,top))
+      return {...h,half,rise,spring}
+    })
+    // Subdivide between exact boundaries, keeping the seam at yaw zero.
+    function grid(stops:number[],step:number) {
+      stops.sort((a,b)=>a-b)
+      const values=[stops[0]]
+      for(let i=1;i<stops.length;i++) {
+        const lo=values[values.length-1],span=stops[i]-lo
+        if(span<1e-6) continue
+        const n=Math.ceil(span/step)
+        for(let j=1;j<=n;j++) values.push(lo+span*j/n)
+      }
+      return values
+    }
+    const yaw=grid(angles,.85/radius),levels=grid(heights,.85)
+    const distance=(a:number,b:number)=>Math.abs(Math.atan2(Math.sin(a-b),Math.cos(a-b)))
+    const positions:number[]=[],uvs:number[]=[],colors:number[]=[],index:number[]=[]
+    for(let i=0;i<levels.length;i++) for(let j=0;j<yaw.length;j++) {
+      const a=yaw[j],sin=Math.sin(a),cos=Math.cos(a)
+      let y=levels[i]
+      for(const h of holes) {
+        const u=distance(a,h.yaw)/h.half
+        if(u<1 && y>=h.spring-1e-6 && y<h.top) {
+          y=Math.min(top,Math.max(y,h.spring+h.rise*Math.sqrt(1-u*u)))
+        }
+      }
+      const wx=at.x+sin*radius,wy=at.y+y,wz=at.z+cos*radius
+      const band=wy*.85+.7*noise3(wx*.12,wy*.12,wz*.12)
+      const bump=rough*(1.6*fbm(wx*.22,wy*.22,wz*.22)+.5*(band-Math.floor(band)-.5))
+      const r=radius*(1+bump),tone=clamp(.88-bump,.65,1)
+      positions.push(at.x+sin*r,wy,at.z+cos*r)
+      uvs.push(a*radius/4,wy/4)
+      colors.push(tone,tone*.98,tone*.96)
+      if(!i || !j) continue
+      const mid=(a+yaw[j-1])/2,level=(levels[i]+levels[i-1])/2
+      if(holes.some(h=>level>h.bottom && level<h.spring && distance(mid,h.yaw)<h.half)) continue
+      // Rows lifted onto the arch can coincide. Omit collapsed triangles from both meshes.
+      const b=i*yaw.length+j-1,c=b-yaw.length
+      if(positions[3*b+1]>positions[3*c+1]) index.push(c,b,c+1)
+      if(positions[3*b+4]>positions[3*c+4]) index.push(c+1,b,b+1)
+    }
+    const geo=new T.BufferGeometry()
+    geo.setAttribute('position',new T.Float32BufferAttribute(positions,3))
+    geo.setAttribute('uv',new T.Float32BufferAttribute(uvs,2))
+    geo.setAttribute('color',new T.Float32BufferAttribute(colors,3))
+    geo.setIndex(index)
+    geo.computeVertexNormals()
+    this.addRock(geo)
+    return trimesh(this.physics,geo)
+  }
   /** Stalactites hanging from the high parts of a passage ceiling. */
   private drips(rings:{points:T.Vector3[],h:number}[],density:number) {
     const list:T.Matrix4[]=[]
@@ -511,8 +586,27 @@ export class Kit {
     const surface=new T.Mesh(geo,mat)
     surface.position.copy(at)
     this.waves.add(surface)
-    const collider=this.physics.sensor(new T.Vector3(at.x,at.y-2,at.z),new T.Vector3(w/2,2,d/2))
-    this.water.push({collider,level:at.y,current})
+    const originY=this.o.y
+    const center=new T.Vector3(at.x,at.y-2,at.z)
+    const collider=this.physics.sensor(center,new T.Vector3(w/2,2,d/2))
+    const water={collider,level:at.y,current}
+    this.water.push(water)
+    return {
+      setLevel:(y:number)=>{
+        if(!surface.parent) return
+        surface.position.y=water.level=y+originY
+        center.y=water.level-2
+        collider.setTranslation(center)
+      },
+      remove:()=>{
+        if(!surface.parent) return
+        this.water.splice(this.water.indexOf(water),1)
+        this.physics.world.removeCollider(collider,true)
+        surface.removeFromParent()
+        geo.dispose()
+        mat.dispose()
+      },
+    }
   }
   deterrent(id:string,center:T.Vector3,half:T.Vector3,push:T.Vector3,line?:[number,string],dark=false) {
     this.deterrents.push({id,collider:this.physics.sensor(this.place(center),half),push,line,dark,active:true})
@@ -520,7 +614,7 @@ export class Kit {
   volume(id:string,center:T.Vector3,half:T.Vector3,script:Script,o:{once?:boolean,when?:Volume['when']}={}) {
     this.volumes.push({id,collider:this.physics.sensor(this.place(center),half),script,once:o.once??true,when:o.when,active:true,inside:false})
   }
-  spot(kind:SpotKind,id:string,local:T.Vector3,o:{label?:string,radius?:number,script?:Script}={}) {
+  spot(kind:SpotKind,id:string,local:T.Vector3,o:{label?:string,radius?:number,script?:Script,repeat?:boolean}={}) {
     const at=this.place(local)
     let mesh:T.Object3D
     if(kind==='collectible') {
@@ -539,7 +633,105 @@ export class Kit {
     this.root.add(mesh)
     const radius=o.radius??(kind==='collectible'?1.15:kind==='photo'?1.35:1.9)
     const label=o.label??(kind==='photo'?'Group photo spot':'Look')
-    this.spots.push({kind,id,at,radius,label,active:true,mesh,script:o.script})
+    const spot:Spot={kind,id,at,radius,label,active:true,mesh,script:o.script,repeat:o.repeat??false,running:false}
+    this.spots.push(spot)
+    return spot
+  }
+  /** Yaw zero puts the handle and its prompt on the +z side of the pedestal. */
+  lever(id:string,x:number,z:number,yaw:number,onPull:()=>void,o:{label?:string,kind?:'lever'|'crank'}={}) {
+    const y=this.heightAt(x,z),crank=o.kind==='crank'
+    const base=new T.CylinderGeometry(.28,.43,.78,8).translate(0,.39,0)
+    const mesh=this.art.outlined(base,this.art.toon(0xb9a88e,'temple_stone'))
+    mesh.position.copy(this.world(x,y,z))
+    mesh.rotation.y=yaw
+    this.add(mesh)
+    const grip=crank?mergeGeometries([
+      new T.TorusGeometry(.34,.044,6,20),
+      new T.BoxGeometry(.075,.68,.075),
+      new T.CylinderGeometry(.056,.056,.22,8).rotateX(Math.PI/2).translate(0,.32,.11),
+    ]):mergeGeometries([
+      new T.CylinderGeometry(.054,.069,.55,8).translate(0,.275,0),
+      new T.CylinderGeometry(.078,.078,.43,8).rotateZ(Math.PI/2).translate(0,.55,0),
+    ])
+    const arm=this.art.outlined(grip,this.art.toon(0xffc276,'bronze'))
+    arm.position.set(0,.77,crank?.35:0)
+    mesh.add(arm)
+    let t=.7
+    this.animateLevers.push(()=>{
+      if(t>=.7) return
+      t=Math.min(.7,t+STEP)
+      const f=t/.7
+      if(crank) arm.rotation.z=-2*Math.PI*S(f,0,1)
+      else arm.rotation.x=1.65*Math.sin(Math.PI*f)
+    })
+    const front=new T.Vector3(x+.65*Math.sin(yaw),y+.95,z+.65*Math.cos(yaw))
+    const spot=this.spot('examine',id,front,{label:o.label??'Pull',repeat:true,script:async c=>{
+      t=0
+      void c.sfx('lever')
+      onPull()
+      await c.wait(700)
+    }})
+    return {spot,mesh}
+  }
+  plate(id:string,x:number,z:number,w=1.6,d=1.6) {
+    const at=this.world(x,this.heightAt(x,z),z)
+    const rim=new T.Mesh(new T.BoxGeometry(w,.11,d),this.art.toon(0xfbc47d,'bronze'))
+    rim.position.copy(at)
+    const slab=new T.Mesh(new T.BoxGeometry(w*.86,.1,d*.86),this.art.toon(0xc3b499,'temple_stone'))
+    slab.position.y=.012
+    rim.add(slab)
+    this.add(rim)
+    const plate={x:at.x,y:at.y,z:at.z,w,d,pressed:false,mesh:rim}
+    const signal='plate:'+id
+    this.sensors.push(party=>{
+      let pressed=false
+      for(const friend of party) if(!friend.doll && onPlate(plate,friend.p)) {pressed=true;break}
+      if(!pressed) for(const prop of this.loose) if(!prop.held && onPlate(plate,prop.p)) {pressed=true;break}
+      if(pressed===plate.pressed) return
+      plate.pressed=pressed
+      rim.position.y=at.y-(pressed?.05:0)
+      if(pressed) {
+        this.signals.add(signal)
+        void sound.sfx('plate')
+      } else this.signals.delete(signal)
+    })
+    return plate
+  }
+  /** The supplied position is the slab centre when shut. */
+  gate(id:string,x:number,y:number,z:number,w:number,h:number,d:number) {
+    const at=this.world(x,y,z)
+    const mesh=new T.Mesh(new T.BoxGeometry(w,h,d),this.art.toon(0xb8a692,'temple_stone'))
+    mesh.name=id
+    mesh.position.copy(at)
+    this.add(mesh)
+    const motion=this.physics.create(R.RigidBodyDesc.kinematicPositionBased().setTranslation(at.x,at.y,at.z),
+      R.ColliderDesc.cuboid(w/2,h/2,d/2),scenery)
+    const doorway=new R.Cuboid(w/2,h/2,d/2)
+    const mask=groups(Group.world,Group.character|Group.doll|Group.loose)
+    const blocked=(party:readonly Actor[])=>{
+      // Warps and fresh spawns reach the scene query index only after the next physics step.
+      for(const {p} of party) if(Math.abs(p.x-at.x)<=w/2+MOVE.radius &&
+        Math.abs(p.z-at.z)<=d/2+MOVE.radius && Math.abs(p.y-at.y)<=h/2+MOVE.half) return true
+      for(const {p} of this.loose) if(Math.abs(p.x-at.x)<=w/2 &&
+        Math.abs(p.z-at.z)<=d/2 && Math.abs(p.y-at.y)<=h/2) return true
+      // Include protruding corners of crates and individual ragdoll limbs.
+      return this.physics.world.intersectionWithShape(at,motion.q,doorway,undefined,mask)!==null
+    }
+    const next=at.clone()
+    let target=0,rise=0,moving=0
+    this.gates.push({motion,mesh,step:party=>{
+      const dir=Math.sign(target-rise)
+      if(!dir || (dir<0 && blocked(party))) {
+        moving=0
+        return
+      }
+      if(moving!==dir) void sound.sfx('stone_slide')
+      moving=dir
+      rise=Math.abs(target-rise)<=3*STEP+1e-8?target:rise+dir*3*STEP
+      next.y=at.y+rise
+      motion.body.setNextKinematicTranslation(next)
+    }})
+    return {mesh,motion,open(on:boolean){target=on?h:0},get isOpen(){return rise===h}}
   }
   /** Register colliders and meshes under a name for `show`/`hide` from scripts. */
   name(id:string,colliders:R.Collider[],meshes:T.Object3D[],hidden=false) {
@@ -566,24 +758,69 @@ export class Kit {
     }
     for(const s of this.spots) if(s.id===id) s.mesh.visible=false
   }
-  prop(kind:'log'|'crate'|'stone',x:number,z:number,y=this.heightAt(x,z)+.53) {
+  prop(kind:PropKind,x:number,z:number,y=this.heightAt(x,z)+.53) {
     const at=this.world(x,y,z)
-    const log=kind==='log', stone=kind==='stone'
-    const geo=log?new T.CylinderGeometry(.23,.24,1.54,10).rotateZ(Math.PI/2):
-      stone?this.boulder(true).clone().scale(.33,.3,.33):new T.BoxGeometry(.8,.8,.8)
-    const mesh=this.art.outlined(geo,stone?this.rock:this.wood)
-    if(!log&&!stone) {
+    let mesh:T.Mesh,shape:R.ColliderDesc
+    if(kind==='core') {
+      const amber=this.art.toon(0xffba42,'crystal')
+      amber.emissive.set(0xe97b13)
+      amber.transparent=true
+      amber.opacity=.58
+      mesh=this.art.outlined(new T.IcosahedronGeometry(.32),amber)
+      const heart=this.art.toon(0x59ffdc)
+      heart.emissive.set(0x19e7c9)
+      mesh.add(new T.Mesh(new T.OctahedronGeometry(.21),heart),this.art.light(0xffb446,1.4))
+      mesh.position.copy(at)
+      // The shared lamp follows the interpolated mesh, even after it snaps into a socket.
+      this.glows.push({at:mesh.position,color:0xffb446,intensity:5,distance:7})
+      shape=R.ColliderDesc.ball(.3)
+    } else if(kind==='log') {
+      mesh=this.art.outlined(new T.CylinderGeometry(.23,.24,1.54,10).rotateZ(Math.PI/2),this.wood)
+      shape=R.ColliderDesc.cylinder(.77,.23).setRotation(new T.Quaternion().setFromAxisAngle(new T.Vector3(0,0,1),Math.PI/2))
+    } else if(kind==='stone') {
+      mesh=this.art.outlined(this.boulder(true).clone().scale(.33,.3,.33),this.rock)
+      shape=R.ColliderDesc.ball(.31)
+    } else {
+      mesh=this.art.outlined(new T.BoxGeometry(.8,.8,.8),this.wood)
       const trim=new T.Mesh(mergeGeometries([-1,1].map(s=>new T.BoxGeometry(.087,.83,.83).translate(.29*s,0,0))),this.art.toon(0x73462c))
       mesh.add(trim)
+      shape=R.ColliderDesc.cuboid(.4,.4,.4)
     }
-    const shape=log?R.ColliderDesc.cylinder(.77,.23).setRotation(new T.Quaternion().setFromAxisAngle(new T.Vector3(0,0,1),Math.PI/2)):
-      stone?R.ColliderDesc.ball(.31):R.ColliderDesc.cuboid(.4,.4,.4)
     const motion=this.physics.create(R.RigidBodyDesc.dynamic().setTranslation(at.x,at.y,at.z)
       .setCcdEnabled(true).setAngularDamping(.85),shape.setMass(3).setFriction(.85),Group.loose)
     this.scene.add(mesh)
-    const loose=new Loose(motion,mesh,this.art.blob(this.scene,this.physics,1.45))
+    const loose=new Loose(motion,mesh,kind==='core'?()=>{}:this.art.blob(this.scene,this.physics,1.45),kind)
     this.loose.push(loose)
     return loose
+  }
+  socket(id:string,x:number,y:number,z:number) {
+    const at=this.world(x,y,z)
+    const cup=new T.Mesh(new T.CylinderGeometry(.4,.23,.27,12).translate(0,-.34,0),
+      this.art.toon(0xb6a990,'temple_stone'))
+    const rim=new T.TorusGeometry(.35,.06,6,16).rotateX(Math.PI/2).translate(0,-.18,0)
+    cup.add(new T.Mesh(rim,this.art.toon(0xffc276,'bronze')))
+    cup.position.copy(at)
+    this.add(cup)
+    const socket={at,mesh:cup,filled:false}
+    this.sensors.push(()=>{
+      if(socket.filled) return
+      for(let i=0;i<this.loose.length;i++) {
+        const core=this.loose[i]
+        if(core.kind!=='core' || !captures(at,core.p,core.held)) continue
+        const body=core.motion.body
+        body.setBodyType(R.RigidBodyType.Fixed,true)
+        body.setTranslation(at,true)
+        body.collider(0).setCollisionGroups(groups(Group.world))
+        core.motion.reset()
+        core.motion.interpolate(core.mesh,1)
+        this.loose.splice(i,1)
+        socket.filled=true
+        this.signals.add('socket:'+id)
+        void sound.sfx('plate')
+        break
+      }
+    })
+    return socket
   }
   /** Rocks rain down over a region (falling props stay grabbable afterwards). */
   debris(x:number,z:number,w:number,d:number,count:number,height=7) {
@@ -755,6 +992,7 @@ export class Kit {
       p.shadow(p.mesh.position)
     }
     for(const p of this.planks) p.motion.interpolate(p.mesh,alpha)
+    for(const g of this.gates) g.motion.interpolate(g.mesh,alpha)
     for(const s of this.spots) {
       if(!s.active) continue
       if(s.kind==='collectible') {
@@ -802,7 +1040,10 @@ export class Kit {
         this.alerts.push(this.caught)
       }
     }
+    for(const sense of this.sensors) sense(party)
+    for(const animate of this.animateLevers) animate()
     this.update(time,party)
+    for(const gate of this.gates) gate.step(party)
   }
   /** Per-tick hook (fixed 60 Hz, before physics): moving platforms and other machines. */
   update(_time:number,_party:readonly Actor[]) {}

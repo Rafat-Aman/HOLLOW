@@ -5,14 +5,19 @@ import { Chapter5 } from '../src/chapters/ch5'
 import { Character } from '../src/characters/Character'
 import { MOVE, STEP } from '../src/config'
 import { Intent } from '../src/controllers/InputSource'
+import { Game } from '../src/game/Game'
+import { sound } from '../src/game/systems/Audio'
+import { ScriptRunner, WorldEvents } from '../src/game/systems/Script'
 import { down, Group } from '../src/physics/World'
 import { take, toss } from '../src/social/Grab'
 import { Companion, stepCompanion } from '../src/world/Companion'
 import { hears } from '../src/world/Guard'
-import { impact, Kit } from '../src/world/Kit'
+import { captures, impact, Kit, onPlate } from '../src/world/Kit'
+import { CRANKS, presses, solved, turn } from '../src/world/Rings'
 import { Town } from '../src/world/Town'
 
 // Keep the real scene and physics in Node, without creating canvases.
+vi.mock('../src/ui/dom',()=>({}))
 vi.mock('../src/render/Art',async importOriginal=>({
   ...await importOriginal<typeof import('../src/render/Art')>(),
   texture:()=>new T.Texture(),
@@ -37,6 +42,48 @@ it('requires both a hard speed drop and downward motion on the previous tick',()
   expect(impact(new T.Vector3(0,-6,0),new T.Vector3(0,2,0))).toBe(false)
   expect(impact(new T.Vector3(0,-2,8),still)).toBe(false)
   expect(impact(new T.Vector3(0,6,0),still)).toBe(false)
+})
+
+it('tests the whole plate footprint from the surface through 1.3 m above it',()=>{
+  const plate={x:1,y:-8,z:2,w:2,d:3}
+  expect(onPlate(plate,{x:0,y:-8,z:3.5})).toBe(true)
+  expect(onPlate(plate,{x:2,y:-6.7,z:.5})).toBe(true)
+  for(const [x,y,z] of [[2.01,-7,2],[1,-7,.49],[1,-8.01,2],[1,-6.69,2]]) {
+    expect(onPlate(plate,{x,y,z})).toBe(false)
+  }
+})
+
+it('captures only unheld cores inside a 3D radius of 0.8 m',()=>{
+  const at={x:0,y:0,z:0}
+  expect(captures(at,at,true)).toBe(false)
+  expect(captures(at,{...at,y:.8},false)).toBe(true)
+  expect(captures(at,{x:.5,y:.5,z:.5},false)).toBe(false)
+})
+
+describe('linked rings',()=>{
+  it('solves the starting seal with A, B, B, C in every order',()=>{
+    const start=[3,1,1]
+    expect(CRANKS).toEqual([[0,1],[1,2],[2]])
+    expect(presses(start)).toEqual([1,2,1])
+    expect(turn(start,0)).toEqual([0,2,1])
+    expect(solved(start)).toBe(false)
+    for(let a=0;a<4;a++) for(let c=0;c<4;c++) if(a!==c) {
+      const order=[1,1,1,1]
+      order[a]=0
+      order[c]=2
+      expect(order.reduce(turn,start)).toEqual([0,0,0])
+    }
+  })
+  it('finds a solution in at most three pulls per crank for all 64 states',()=>{
+    for(let n=0;n<64;n++) {
+      let state=[n%4,Math.floor(n/4)%4,Math.floor(n/16)]
+      presses(state).forEach((count,crank)=>{
+        expect([0,1,2,3]).toContain(count)
+        for(let i=0;i<count;i++) state=turn(state,crank)
+      })
+      expect(solved(state)).toBe(true)
+    }
+  })
 })
 
 describe('companion route',()=>{
@@ -66,7 +113,163 @@ describe('area mechanics',()=>{
   let kit:Kit
   beforeAll(async()=>{await R.init()})
   beforeEach(()=>{kit=new Kit()})
-  afterEach(()=>kit.dispose())
+  afterEach(()=>{vi.restoreAllMocks();kit.dispose()})
+
+  it('keeps a repeatable prompt active without queuing extra pulls during its script',async()=>{
+    let release!:()=>void
+    const wait=new Promise<void>(done=>{release=done})
+    const sfx=vi.fn(),pull=vi.fn()
+    const scripts=new ScriptRunner(new WorldEvents({sfx,wait:()=>wait}))
+    const {spot}=kit.lever('turn',0,0,Math.PI/2,pull,{kind:'crank',label:'Turn'})
+    const player=new Character(0,kit,new Intent(),spot.at)
+    player.input.interact=true
+    // Exercise Game's interaction path without starting the browser loop.
+    const game=Object.assign(Object.create(Game.prototype),{area:kit,scripts,camera:{photo:false}})
+    game.social(player)
+    game.social(player)
+    await Promise.resolve()
+    game.social(player)
+    expect(game.action).toBe('Turn')
+    expect(spot.active).toBe(true)
+    expect(sfx).toHaveBeenCalledWith('lever')
+    release()
+    await scripts.run(async()=>{})
+    expect(pull).toHaveBeenCalledTimes(1)
+    game.social(player)
+    await scripts.run(async()=>{})
+    expect(pull).toHaveBeenCalledTimes(2)
+    kit.deactivate(spot.id)
+    const once=kit.spot('examine','once',spot.at)
+    game.social(player)
+    expect(once.active).toBe(false)
+  })
+
+  it.each(['lever','crank'] as const)('animates a %s through one 700 ms cycle',async kind=>{
+    const {mesh,spot}=kit.lever('handle',0,0,0,()=>{},{kind})
+    const wait=vi.fn()
+    await spot.script!(new WorldEvents({sfx:()=>{},wait}).context)
+    expect(wait).toHaveBeenCalledWith(700)
+    const arm=mesh.children.at(-1)!
+    for(let i=1;i<=21;i++) kit.step(i*STEP,[])
+    if(kind==='crank') expect(arm.rotation.z).toBeCloseTo(-Math.PI)
+    else expect(arm.rotation.x).toBeGreaterThan(Math.PI/2)
+    for(let i=22;i<=42;i++) kit.step(i*STEP,[])
+    expect(arm.rotation.x).toBeCloseTo(0)
+    expect(arm.rotation.z).toBeCloseTo(kind==='crank'?-2*Math.PI:0)
+  })
+
+  it('presses once across a handoff from a friend to a crate and resets when clear',()=>{
+    const sfx=vi.spyOn(sound,'sfx')
+    kit.at(10,0,5)
+    const plate=kit.plate('vault',1,2)
+    const friend={p:new T.Vector3(11,.57,7),input:{crouch:false}}
+    const y=plate.mesh.position.y
+    kit.step(0,[{...friend,doll:{}}])
+    expect(plate.pressed).toBe(false)
+    kit.step(STEP,[friend])
+    expect(plate.pressed).toBe(true)
+    expect(plate.mesh.position.y).toBeCloseTo(y-.05)
+    const crate=kit.prop('crate',1,2)
+    kit.step(2*STEP,[])
+    expect(kit.signals.has('plate:vault')).toBe(true)
+    expect(sfx).toHaveBeenCalledExactlyOnceWith('plate')
+    crate.p.x+=2
+    kit.step(3*STEP,[])
+    expect(kit.signals.has('plate:vault')).toBe(false)
+    expect(plate.mesh.position.y).toBe(y)
+  })
+
+  it('snaps one released core into a socket and keeps its lamp and fixed body there',()=>{
+    const socket=kit.socket('west',1,1,2)
+    const crate=kit.prop('crate',1,2,1)
+    const core=kit.prop('core',1.7,2,1)
+    expect(core.motion.body.mass()).toBeCloseTo(3)
+    expect(core.motion.body.collider(0).radius()).toBeCloseTo(.3)
+    core.held=true
+    kit.step(0,[])
+    expect(socket.filled).toBe(false)
+    core.held=false
+    const spare=kit.prop('core',1.6,2,1)
+    kit.step(STEP,[])
+    kit.finish()
+    kit.step(2*STEP,[])
+    expect(kit.loose).toEqual([crate,spare])
+    expect(socket.filled).toBe(true)
+    expect(kit.signals.has('socket:west')).toBe(true)
+    expect(core.motion.body.isFixed()).toBe(true)
+    expect(core.p).toEqual(socket.at)
+    kit.draw(1,0,new T.Vector3(),socket.at)
+    expect(core.mesh.position).toEqual(socket.at)
+    expect(kit.scene.children.find(o=>o instanceof T.PointLight)?.position).toEqual(socket.at)
+  })
+
+  it('slides at 3 m/s and waits for both a character and a protruding crate before closing',()=>{
+    const sfx=vi.spyOn(sound,'sfx')
+    const gate=kit.gate('vault',0,1.5,0,.5,3,3)
+    kit.wall(0,-.5,0,10,1,10,false)
+    const friend=new Character(0,kit,new Intent(),new T.Vector3(3,.6,0))
+    const crate=kit.prop('crate',3,2)
+    const tick=(n:number)=>{
+      for(let i=0;i<n;i++) {
+        kit.step(i*STEP,[friend])
+        kit.physics.step()
+      }
+    }
+    gate.open(true)
+    tick(30)
+    expect(gate.motion.p.y).toBeCloseTo(3)
+    expect(gate.isOpen).toBe(false)
+    tick(30)
+    expect(gate.isOpen).toBe(true)
+    friend.warp(new T.Vector3(0,.6,0))
+    gate.open(false)
+    tick(5)
+    expect(gate.motion.p.y).toBeCloseTo(4.5)
+    crate.motion.body.setTranslation({x:.55,y:.5,z:1},true)
+    tick(1)
+    friend.warp(new T.Vector3(3,.6,0))
+    tick(5)
+    expect(gate.motion.p.y).toBeCloseTo(4.5)
+    expect(sfx).toHaveBeenCalledExactlyOnceWith('stone_slide')
+    crate.motion.body.setTranslation({x:3,y:.5,z:2},true)
+    tick(61)
+    expect(gate.motion.p.y).toBeCloseTo(1.5)
+    expect(sfx).toHaveBeenCalledTimes(2)
+  })
+
+  it('moves and removes the surface and swim volume using the original pool coordinates',()=>{
+    kit.at(3,5,4)
+    const pool=kit.pool(0,0,4,6,1)
+    kit.finish()
+    pool.setLevel(-2)
+    kit.physics.step()
+    expect(kit.waves.children[0].position.y).toBe(3)
+    expect(kit.water[0].level).toBe(3)
+    expect(kit.water[0].collider.translation()).toMatchObject({x:3,y:1,z:4})
+    pool.remove()
+    expect(kit.waves.children).toHaveLength(0)
+    expect(kit.water).toHaveLength(0)
+    expect(kit.physics.world.colliders.len()).toBe(0)
+  })
+
+  it('cuts arched entrances across the well seam and through the top rim',()=>{
+    kit.zone('shaft')
+    kit.at(2,1,-3)
+    kit.wall(14,10,0,2,4,2)
+    kit.well(0,0,9,-8.5,52,{rough:0,openings:[
+      {yaw:0,width:8,bottom:-8.5,top:2},{yaw:Math.PI,width:4,bottom:49.5,top:54},
+    ]})
+    kit.finish()
+    const ray=(x:number,y:number,z=1)=>kit.physics.ray({x:2+x,y:1+y,z:-3},{x:0,y:0,z},12,Group.camera)
+    expect(ray(0,0)).toBeNull()
+    expect(ray(0,1.8)).toBeNull()
+    expect(ray(3.5,1.8)).not.toBeNull()
+    expect(ray(0,3)!.timeOfImpact).toBeCloseTo(9)
+    expect(ray(0,49,-1)).not.toBeNull()
+    expect(ray(0,50,-1)).toBeNull()
+    expect(kit.physics.ray({x:2,y:55,z:-3},down,70)).toBeNull()
+    expect(kit.scene.getObjectByName('shaft')!.children).toHaveLength(1)
+  })
 
   it('only adds colliders for solid houses and reports the walkable summit in world space',()=>{
     const town=new Town(kit)
