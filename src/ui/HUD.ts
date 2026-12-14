@@ -1,61 +1,168 @@
-import type Phaser from 'phaser'
-import { COLORS, NAMES } from '../config'
-import type { Friend } from '../game/Friend'
-import { save } from '../game/systems/Save'
-import { layer, element } from './dom'
-import { TouchInput, type ContextIcon } from './TouchControls'
+import { MathUtils as T, Vector3 } from 'three'
+import { canvas, paintAsset } from '../render/Art'
+import { COLORS,NAMES } from '../config'
+import { element, root } from './dom'
+import { persist,save } from '../game/systems/Save'
+import type { Character } from '../characters/Character'
+import type { LocalInput } from '../controllers/LocalInput'
+import type { Camera } from '../render/Camera'
 
+const names=['jump','grab','toss','interact','photo','crouch','emote','wave','point','high-five','dance','shout','flop','sit','headlamp','pause']
+const glyphs=['↑','✋','↗','☞','◉','↓','☺','✋','☞','✋','♫','!','✧','⌞','☼','Ⅱ']
+const legacy=[0,1,4,1,2,3,-1,-1,-1,-1,-1,-1,-1,-1,-1,5]
+function icons() {
+  const strip=canvas(1024,64,c=>{
+    c.font='bold 43px sans-serif'
+    c.fillStyle='#fff8dd'
+    c.textAlign='center'
+    glyphs.forEach((g,i)=>c.fillText(g,i*64+32,47))
+  })
+  const views=new Map<number,HTMLCanvasElement>()
+  const refresh=()=>views.forEach((view,i)=>{
+    const ctx=view.getContext('2d')!
+    ctx.clearRect(0,0,64,64)
+    ctx.drawImage(strip,i*64,0,64,64,0,0,64,64)
+  })
+  paintAsset('icons3d',strip,refresh,()=>{
+    const old=canvas(512,64,()=>{})
+    paintAsset('icons',old,()=>{
+      const ctx=strip.getContext('2d')!
+      legacy.forEach((source,i)=>{
+        if(source<0) return
+        ctx.clearRect(i*64,0,64,64)
+        ctx.drawImage(old,source*64,0,64,64,i*64,0,64,64)
+      })
+      refresh()
+    })
+  })
+  return (name:string)=>{
+    const view=canvas(64,64,()=>{})
+    views.set(names.indexOf(name),view)
+    refresh()
+    return view
+  }
+}
 export class HUD {
-  readonly touch: TouchInput
-  readonly root: HTMLElement
-  private objective: HTMLElement
-  private caption: HTMLElement
-  private hint: HTMLElement
-  private bubble: HTMLElement
-  private talker?: Friend
-  private action: HTMLElement
-  private stats: HTMLElement
-  private clearHint?: Phaser.Time.TimerEvent
-  private current = ''
-  constructor(private scene: Phaser.Scene, pause: () => void) {
-    this.root = layer(scene,'hud')
-    this.touch = new TouchInput(this.root,scene,pause)
-    this.objective = element(this.root,'div','objective')
-    this.stats = element(this.root,'div','stats')
-    this.caption = element(this.root,'div','caption')
-    this.hint = element(this.root,'div','hint')
-    this.bubble = element(this.root,'div','bubble')
-    this.action = element(this.root,'div','prompt')
-  }
-  setObjective(text: string) { this.objective.textContent = text }
-  counts(chapter: number) {
-    this.stats.textContent = '◆  ' + (save.collectibles[chapter]?.length ?? 0) + '     ◉  ' + save.photos.length
-  }
-  say(text: string) { this.caption.textContent = text }
-  prompt(text: string, icon: ContextIcon, crouched: boolean) {
-    if (this.current !== text) this.action.textContent = this.current = text
-    this.touch.context(icon,!!text,crouched)
-  }
-  tip(text: string, ms: number) {
-    this.clearHint?.remove()
-    this.hint.textContent = text
-    this.clearHint = this.scene.time.delayedCall(ms, () => { this.hint.textContent = '' })
-  }
-  speak(friend?: Friend, text = '') {
-    this.talker = friend
-    this.bubble.replaceChildren()
-    if (friend) {
-      const name = friend.index ? NAMES[friend.index] : save.settings.nickname
-      element(this.bubble,'strong','',name).style.color = COLORS[friend.index]
-      this.bubble.append(text)
+  readonly el=element(root,'div','hud')
+  private hint=element(this.el,'div','help')
+  private prompt=element(this.el,'div','prompt')
+  private frame=element(this.el,'div','viewfinder')
+  private wheel=element(this.el,'div','wheel')
+  private touch=element(this.el,'div','touch')
+  private pads=new Map<string,HTMLButtonElement>()
+  private bubbles=NAMES.map(()=>({el:element(this.el,'div','bubble'),left:0}))
+  private ndc=new Vector3()
+  private hintTime=save.seenControls?0:12
+  private isTouch=navigator.maxTouchPoints>0
+  constructor(input:LocalInput,pause:()=>void) {
+    const icon=icons()
+    this.touch.hidden=!this.isTouch
+    const pad=(name:string,parent=this.touch)=>{
+      const b=element(parent,'button','pad '+name)
+      b.setAttribute('aria-label',name)
+      b.append(icon(name))
+      this.pads.set(name,b)
+      b.onpointerdown=e=>{
+        e.stopPropagation()
+        b.setPointerCapture(e.pointerId)
+        if(name==='pause') pause()
+        else if(name==='emote') this.wheel.hidden=!this.wheel.hidden
+        else {
+          input.press(name)
+          if(parent===this.wheel) this.wheel.hidden=true
+        }
+      }
+      b.onlostpointercapture=()=>input.release(name)
+      return b
     }
+    pad('pause',this.el)
+    for(const k of names.slice(0,7)) pad(k)
+    this.wheel.hidden=true
+    names.slice(7,15).forEach((name,i)=>{
+      const b=pad(name,this.wheel), angle=Math.PI*i/4
+      b.style.left=(170*Math.sin(angle)+215)+'px'
+      b.style.top=(215-170*Math.cos(angle))+'px'
+      element(b,'span','',name==='high-five'?'High five':name)
+    })
+    const stick=element(this.touch,'div','stick'), knob=element(stick,'div','knob')
+    let move=-1,look=-1,x=0,y=0,lx=0,ly=0
+    this.touch.onpointerdown=e=>{
+      if(e.pointerType==='mouse') return
+      this.touch.setPointerCapture(e.pointerId)
+      this.wheel.hidden=true
+      if(e.clientX<innerWidth/3 && move===-1) {
+        move=e.pointerId
+        x=e.clientX
+        y=e.clientY
+        stick.style.left=100*x/innerWidth+'%'
+        stick.style.top=100*y/innerHeight+'%'
+        stick.classList.add('active')
+      } else if(look===-1) {
+        look=e.pointerId
+        lx=e.clientX
+        ly=e.clientY
+      }
+    }
+    this.touch.onpointermove=e=>{
+      if(e.pointerId===move) {
+        const r=stick.getBoundingClientRect().width*.42
+        const dx=(e.clientX-x)/r,dz=(e.clientY-y)/r
+        const scale=Math.max(1,Math.hypot(dx,dz))
+        knob.style.transform='translate('+dx/scale*98+'%,'+dz/scale*98+'%)'
+        input.stick(dx/scale,dz/scale)
+      }
+      if(e.pointerId===look) {
+        input.look(e.clientX-lx,e.clientY-ly,true)
+        lx=e.clientX
+        ly=e.clientY
+      }
+    }
+    this.touch.onlostpointercapture=e=>{
+      if(e.pointerId===move) {
+        input.stick(0,0)
+        move=-1
+        knob.style.transform=''
+        stick.classList.remove('active')
+      }
+      if(e.pointerId===look) look=-1
+    }
+    this.hint.textContent=this.isTouch?'Left thumb moves · Drag right to look\nHold Grab to lift · Tap ☺ for tricks':
+      'WASD move   ·   Click to look   ·   Space jump\nHold F grab   ·   Click throw   ·   E interact\nG flop   ·   H shout   ·   C crouch   ·   Shift walk\n1–6 emotes   ·   Q photo   ·   Esc pause'
+    if(!save.seenControls) {save.seenControls=true;persist()}
   }
-  update() {
-    if (!this.talker) return
-    const c = this.scene.cameras.main
-    const x = Math.max(206,Math.min(c.width-206,this.talker.x-c.scrollX))
-    const y = Math.max(196,this.talker.head-c.scrollY-32)
-    this.bubble.style.left = Math.round(x)+'px'
-    this.bubble.style.top = Math.round(y)+'px'
+  say(id:number,text:string,seconds=2.3) {
+    const b=this.bubbles[id]
+    b.left=seconds
+    b.el.replaceChildren()
+    element(b.el,'strong','',id?NAMES[id]:save.settings.nickname).style.color=COLORS[id]
+    element(b.el,'span','',text)
+  }
+  message(text:string,seconds=2) {
+    this.hint.textContent=text
+    this.hintTime=seconds
+  }
+  update(dt:number,party:Character[],camera:Camera,boost:boolean) {
+    const c=party[0]
+    this.hintTime-=dt
+    this.hint.hidden=this.hintTime<0||camera.photo
+    this.frame.hidden=!camera.photo
+    this.pads.get('toss')!.hidden=!c.held
+    this.pads.get('interact')!.hidden=!boost&&!camera.photo
+    this.pads.get('crouch')!.classList.toggle('lit',c.input.crouch)
+    const prompt=camera.photo?(this.isTouch?'Tap hand to capture · Camera to close':'Click or E to capture · Q to close'):
+      boost?(this.isTouch?'Tap hand for a boost':'E  ·  Ask for a boost'):
+      c.hanging?'Jump to climb':c.held?(this.isTouch?'Tap throw':'Click to throw'):''
+    if(this.prompt.textContent!==prompt) this.prompt.textContent=prompt
+    for(let i=0;i<4;i++) {
+      const b=this.bubbles[i]
+      if(b.left<=0) continue
+      b.left-=dt
+      this.ndc.copy(party[i].p).y+=1.06
+      this.ndc.project(camera.lens)
+      b.el.hidden=camera.photo||b.left<=0||Math.abs(this.ndc.z)>1
+      // Keep speech on screen even when the speaker is above or beside the view.
+      b.el.style.left=T.clamp((this.ndc.x+1)*50,12,88)+'%'
+      b.el.style.top=T.clamp((1-this.ndc.y)*50,18,92)+'%'
+    }
   }
 }

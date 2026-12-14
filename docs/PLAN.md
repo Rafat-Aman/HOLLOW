@@ -104,8 +104,8 @@ Relay server unchanged from the original plan (rooms, max 4, host = creator). Th
 ## 6. Phases and lanes
 | Phase | Lane | Work | Done when |
 |---|---|---|---|
-| R1 | Code | 3D core: renderer, physics, cute characters, animator, ragdoll, controls, camera, social mechanics, bots, a test **playground** area | Playground feels fun in the browser and on Android |
-| A3 | Art | 3D art: face atlases, more seamless textures (+ derived normal maps), foliage/glow billboards, decals, sky panorama, new UI icons | Contract paths filled |
+| R1 | Code | 3D core: renderer, physics, cute characters, animator, ragdoll, controls, camera, social mechanics, bots, a test **playground** area | **Done 2026-12-14** (Codex, finished by Claude after the Codex limit): Trailhead playground runs in Chrome and on the emulator at 60 fps (host GPU) |
+| A3 | Art | 3D art: face atlases, more seamless textures (+ derived normal maps), foliage/glow billboards, decals, sky panorama, new UI icons | **Done 2026-12-14**: all 113 manifest images pass `tools/art/check.py` |
 | R2 | Code | Area kit and boundaries, entities/scripts port, menus/HUD port, audio fix, Chapter 1 in 3D | Ch1 playable start to end |
 | P2–P4 | Code | Chapters 2–7 and the epilogue | Whole game finishable solo |
 | P5 | Code | Multiplayer | 2+ clients play together |
@@ -114,4 +114,4 @@ Relay server unchanged from the original plan (rooms, max 4, host = creator). Th
 ## 7. Verification
 - `npm run typecheck`, `npm test` (Vitest: controller maths, breadcrumbs, save, scripts, protocol), `npm run build`.
 - Headless Chrome driver (reviewer's tool) for scripted runs and screenshots; `?area=<id>&debug=1` dev URLs; debug overlay (fps, draw calls, triangles, bodies).
-- `npm run android:apk` with `JAVA_HOME=/opt/android-studio/jbr`, installed on the `Frames_A33` emulator.
+- `npm run android:apk` (defaults `JAVA_HOME` to `/opt/android-studio/jbr`), installed on the `Frames_A33` emulator. Start the emulator with `-gpu host`: the default falls back to SwiftShader, which runs 3D at about 10 fps and says nothing about phones.

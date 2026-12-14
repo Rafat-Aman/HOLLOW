@@ -11,7 +11,7 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "android:sync": "npm run build && npx cap sync android",
-    "android:apk": "npm run android:sync && cd android && ./gradlew assembleDebug"
+    "android:apk": "npm run android:sync && cd android && JAVA_HOME=${JAVA_HOME:-/opt/android-studio/jbr} ./gradlew assembleDebug"
   },
   "repository": {
     "type": "git",
@@ -33,7 +33,6 @@
     "@dimforge/rapier3d-compat": "^0.21.0",
     "@fontsource/cinzel": "^5.3.1",
     "@fontsource/nunito": "^5.3.1",
-    "phaser": "^3.90.0",
     "three": "^0.187.0"
   },
   "devDependencies": {

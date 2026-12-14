@@ -1,7 +1,18 @@
-import type { Entity, Location } from '../types'
-import type { Rect } from '../map'
+import type { Expression } from '../../characters/Face'
+import type { Emote } from '../../social/Emotes'
+
+export interface Location { x: number, y: number, z: number }
+interface Entity { id: string, kind: string, at: Location, [key: string]: unknown }
+interface Rect extends Location { width: number, height: number, depth: number }
 
 export interface Commands {
+  shot: [position: Location, target: Location, ms: number]
+  pan: [position: Location, target: Location, ms: number]
+  follow: []
+  emote: [friend: number, name: Emote]
+  face: [friend: number, expression: Expression]
+  walkTo: [friend: number, at: Location]
+  ragdoll: [friend: number]
   caption: [text: string, ms?: number]
   bubble: [friend: number, text: string, ms?: number]
   wait: [ms: number]
@@ -36,12 +47,12 @@ type Handlers = { [K in Name]: (...args: Commands[K]) => void | Promise<void> }
 export class WorldEvents {
   readonly context: ScriptContext
   private listeners = new Set<(event: WorldEvent) => void>()
-  constructor(handlers: Handlers) {
+  constructor(handlers: Partial<Handlers>) {
     const wrap = <K extends Name>(type: K) => async (...args: Commands[K]) => {
       if (this.closed) return
       const event = { type, args } as WorldEvent
       for (const listener of this.listeners) listener(event)
-      await handlers[type](...args)
+      await handlers[type]!(...args)
     }
     this.context = Object.fromEntries((Object.keys(handlers) as Name[]).map(k => [k, wrap(k)])) as ScriptContext
   }

@@ -3,7 +3,7 @@ import argparse
 import json
 from pathlib import Path
 
-from PIL import Image, ImageChops, ImageOps
+from PIL import Image, ImageChops, ImageFilter, ImageOps
 
 ROOT = Path(__file__).resolve().parents[2]
 RAW = ROOT / 'art/raw'
@@ -21,6 +21,8 @@ FRAMES = {
     'chars/grazer.png': (192, 144),
     'chars/glowmoth.png': (64, 64),
     'ui/icons.png': (128, 128),
+    'ui/icons3d.png': (128, 128),
+    'decals/glyphs.png': (128, 128),
 }
 
 
@@ -82,7 +84,7 @@ def strip(path, sprites):
     output = Image.new('RGBA', (w * len(sprites), h))
     scale = (h - 4) / max(s.height for s in sprites)
     for i, sprite in enumerate(sprites):
-        if path == 'ui/icons.png':
+        if not path.startswith('chars/'):
             frame = resize(sprite, 104 / max(sprite.size))
             y = (h - frame.height) // 2
         else:
@@ -109,6 +111,10 @@ def manifest():
                 entries[path] = dict(frameWidth=fw, frameHeight=fh, frames=w // fw)
             else:
                 entries[path] = dict(width=w, height=h)
+                if path.startswith('faces/'):
+                    if (w, h) != (768, 768):
+                        raise ValueError(f'Bad atlas dimensions for {path}')
+                    entries[path]['cells'] = 9
     DEST.mkdir(parents=True, exist_ok=True)
     (DEST / 'manifest.json').write_text(json.dumps(entries, indent=2) + '\n')
 
@@ -130,20 +136,30 @@ def sheet(name, cols, rows):
     return cells
 
 
-def tile(image):
-    """Blend mirrored samples in narrow edge bands, in both axes."""
-    square = ImageOps.fit(image.convert('RGB'), (256, 256), method=LANCZOS)
+def blend_edges(image, band):
+    """Ease the left and right edges together in premultiplied space."""
+    w = image.width
     weights = []
-    for x in range(256):
-        t = min(1.0, min(x, 255 - x) / 32)
-        weights.append(round(255 * 0.5 * (1 - t * t * (3 - 2 * t))))
-    mask = Image.new('L', (256, 1))
+    for x in range(w):
+        t = min(1.0, min(x, w - 1 - x) / band)
+        weights.append(round(127.5 * (1 - t * t * (3 - 2 * t))))
+    mask = Image.new('L', (w, 1))
     mask.putdata(weights)
-    mask = mask.resize(square.size)
+    mixed = Image.composite(ImageOps.mirror(image), image, mask.resize(image.size))
+    # Eliminate the possible one-level rounding difference at half strength.
+    mixed.paste(mixed.crop((0, 0, 1, image.height)), (w - 1, 0))
+    return mixed
+
+
+def tile(image, name):
+    """Blend mirrored samples near the edges, preserving painted joints."""
+    rgb = image.convert('RGB')
+    if name == 'temple_stone':
+        # The sheet begins and ends mid-block. Align to the dark mortar.
+        rgb = rgb.crop((0, 33, rgb.width, 1224))
+    square = rgb.resize((512, 512), LANCZOS)
     for _ in range(2):
-        mixed = Image.composite(ImageOps.mirror(square), square, mask)
-        # Eliminate the possible one-level rounding difference at half strength.
-        mixed.paste(mixed.crop((0, 0, 1, 256)), (255, 0))
+        mixed = blend_edges(square, 5)
         square = mixed.transpose(Image.Transpose.TRANSPOSE)
     return square
 
@@ -175,7 +191,11 @@ def paintings(*names):
 def textures(*names):
     for name in names:
         with Image.open(RAW / f'{name}.png') as image:
-            write(f'tiles/{name}.png', tile(image))
+            surface = tile(image, name)
+            if name == 'caustics':
+                surface = surface.convert('L').convert('RGB')
+            write(f'tiles/{name}.png', surface)
+            write(f'tiles/{name}_n.png', normal_map(surface))
 
 
 def props(source, cols, rows, names):
@@ -226,6 +246,154 @@ def temple_props():
     props('temple_props', 2, 2, ['dial', 'crystal_core', 'lift_platform', 'temple_door'])
 
 
+# Left and right eye x coordinates, eye line, and (for closed or drooping
+# lids) the vertical interval to shift and its centre in the source sheet.
+EYES = {
+    'friend_faces': [
+        (134, 315, 241), (535, 717, 241, 234, 288, 264), (936, 1118, 240),
+        (131, 316, 620, 590, 668, 629), (535, 715, 619), (936, 1118, 619),
+        (133, 313, 1016), (535, 712, 1014), (936, 1119, 1016, 985, 1080, 1039),
+    ],
+    'lizard_faces': [
+        (112, 316, 252), (531, 724, 252, 241, 306, 280), (935, 1140, 252),
+        (116, 312, 626), (523, 727, 625), (935, 1140, 626),
+        (113, 318, 1011), (529, 726, 1008), (935, 1142, 1011, 982, 1075, 1032),
+    ],
+}
+
+
+def faces():
+    for name, anchors in EYES.items():
+        with Image.open(RAW / f'{name}.png') as raw:
+            source = key(raw)
+        atlas = Image.new('RGBA', (768, 768))
+        for i, (left, right, line, *lid) in enumerate(anchors):
+            # Keep the mouth and cheeks stationary when moving closed lids.
+            mid = (left + right) / 2
+            radius = (right - left) * 128 / 112
+            if lid:
+                top, bottom, center = lid
+                box = (round(mid) - 175, top, round(mid) + 175, bottom)
+                eyes = source.crop(box)
+                source.paste((0, 0, 0, 0), box)
+                source.paste(eyes, (box[0], top + line - center))
+            # Restrict to this source cell so large crops can't pick up
+            # features from the next row or column.
+            x, y = i % 3 * 418, i // 3 * 418
+            cell = source.crop((x, y, x + 418, y + 418))
+            u, v = mid - x - radius, line - y - radius * 120 / 128
+            frame = cell.transform((256, 256), Image.Transform.EXTENT,
+                                   (u, v, u + 2 * radius, v + 2 * radius),
+                                   Image.Resampling.BICUBIC)
+            atlas.paste(frame, (i % 3 * 256, i // 3 * 256))
+        write(f'faces/{name}.png', atlas)
+
+
+def icons3d():
+    path = 'ui/icons3d.png'
+    cells = sheet('icons3d_a', 4, 2) + sheet('icons3d_b-v2', 4, 2)
+    write(path, strip(path, cells))
+
+
+MATERIALS = ('moss', 'sand_wet', 'mushroom_cap', 'mushroom_stem', 'bark_root',
+             'fabric', 'bronze', 'plaster', 'crystal', 'caustics')
+
+
+def normal_map(surface):
+    """Wrapped, gently smoothed Sobel slopes. Green points up in tangent space."""
+    # The last row/column repeat the first. Wrap the distinct samples only.
+    n = surface.width - 1
+    lum = surface.convert('L').crop((0, 0, n, n))
+    padded = Image.new('L', (n + 16, n + 16))
+    for x in (8 - n, 8, 8 + n):
+        for y in (8 - n, 8, 8 + n):
+            padded.paste(lum, (x, y))
+    smooth = padded.filter(ImageFilter.GaussianBlur(1.6))
+    slopes = []
+    for sign in (-1, 1):
+        kernel = [sign * v for v in (-1, 0, 1, -2, 0, 2, -1, 0, 1)]
+        slope = smooth.filter(ImageFilter.Kernel((3, 3), kernel, scale=4, offset=128))
+        slopes.append(slope.crop((8, 8, n + 9, n + 9)))
+        smooth = smooth.transpose(Image.Transpose.TRANSPOSE)
+    dx, dy = slopes[0], slopes[1].transpose(Image.Transpose.TRANSPOSE)
+    # Reuse the unit vector for each pair of quantized slopes.
+    vectors = {}
+    pixels = bytearray()
+    for x, y in zip(dx.tobytes(), dy.tobytes()):
+        if (x, y) not in vectors:
+            a, b = (x - 128) / 105, (y - 128) / 105
+            scale = 127 / (1 + a * a + b * b) ** 0.5
+            vectors[x, y] = bytes(round(128 + s * scale) for s in (a, b, 1))
+        pixels.extend(vectors[x, y])
+    return Image.frombytes('RGB', surface.size, bytes(pixels))
+
+
+def puffs():
+    # Estimate coverage continuously through the wisps. Remove the uncovered
+    # fraction of the magenta plate before unpremultiplying the painted RGB.
+    with Image.open(RAW / 'puffs.png') as raw:
+        r, g, b = raw.convert('RGB').split()
+    distance = ImageChops.add(g, ImageOps.invert(ImageChops.darker(r, b)))
+    alpha = distance.point(lambda d: (d - 26) * 255 / 229)
+    plate = ImageOps.invert(alpha)
+    r, b = ImageChops.subtract(r, plate), ImageChops.subtract(b, plate)
+    clean = Image.merge('RGBa', (r, g, b, alpha)).convert('RGBA')
+    # Exclude key noise at the perimeter. In faint wisps, transition to
+    # the local cloud colour rather than amplifying background noise.
+    for box, tint in [((110, 130, 800, 730), (169, 183, 205)),
+                      ((1020, 330, 1620, 660), (221, 184, 135))]:
+        cell = clean.crop(box)
+        matte = cell.getchannel('A')
+        color = Image.composite(cell.convert('RGB'), Image.new('RGB', cell.size, tint),
+                                matte.point(lambda v: (v - 28) * 2))
+        # Preserve the warm dust and cool smoke at partially keyed edges.
+        r, g, b = color.split()
+        if tint[0] > tint[2]:
+            b = ImageChops.darker(b, g.point(lambda v: v * 0.85))
+        else:
+            r = ImageChops.darker(r, g.point(lambda v: v * 0.97))
+        color = Image.merge('RGB', (r, g, b))
+        color.putalpha(matte)
+        yield color.crop(matte.point(lambda v: 255 if v > 9 else 0).getbbox())
+
+
+def sprites():
+    for source, names in [
+        ('foliage', ('fern', 'glow_grass', 'glow_flower', 'hanging_moss')),
+        ('scatter', ('pebbles', 'leaf', 'spark', 'drip')),
+        ('puffs', ('smoke', 'dust')),
+    ]:
+        cells = puffs() if source == 'puffs' else sheet(source, 2, 2)
+        for name, cell in zip(names, cells):
+            cell.thumbnail((512, 512), LANCZOS)
+            # Resampling can mix complementary edge colours back into violet.
+            r, g, b, a = cell.split()
+            spill = ImageChops.subtract(ImageChops.darker(r, b), g)
+            cell = Image.merge('RGBA', (ImageChops.subtract(r, spill), g,
+                                        ImageChops.subtract(b, spill), a))
+            write(f'sprites/{name}.png', cell.crop(cell.getbbox()))
+
+
+def decals():
+    path = 'decals/glyphs.png'
+    write(path, strip(path, sheet('glyphs', 4, 2)))
+    hand, = sheet('handprint', 1, 1)
+    hand.thumbnail((512, 512), LANCZOS)
+    write('decals/handprint.png', trim(hand))
+
+
+def sky():
+    for name, top, bottom in [('forest_horizon', 148, 692),
+                              ('mountains_sunrise', 76, 638)]:
+        with Image.open(RAW / f'{name}.png') as raw:
+            band = raw.crop((0, top, raw.width, bottom))
+        alpha = band.getchannel('A').point(lambda v: (v - 8) * 255 / 241)
+        band.putalpha(alpha)
+        ring = band.convert('RGBa').resize((2048, 512), LANCZOS)
+        ring = blend_edges(ring, 12).convert('RGBA')
+        write(f'sky/{name}.png', ring)
+
+
 GROUPS = {
     'friends': friends,
     'chapter1': lambda: paintings('title', 'ch1_entrance', 'ch1_cave'),
@@ -250,6 +418,12 @@ GROUPS = {
     'ascent_tile': lambda: textures('ascent_rock'),
     'ascent_props': lambda: props('ascent_props', 2, 1, ['steam_vent', 'roots']),
     'ending': lambda: paintings('surface_sunrise', 'friends_sunrise', 'photo_town', 'carving_four'),
+    'faces': faces,
+    'icons3d': icons3d,
+    'materials': lambda: textures(*MATERIALS),
+    'sprites': sprites,
+    'decals': decals,
+    'sky': sky,
 }
 
 

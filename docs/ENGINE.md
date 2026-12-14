@@ -1,0 +1,240 @@
+# HOLLOW 3D engine
+
+How the game is put together and how to build new areas with it. Every chapter is
+built from the pieces described here, so update this file when the engine changes.
+
+Stack: TypeScript, three.js 0.187 (rendering), Rapier 0.21 `rapier3d-compat`
+(physics, WASM inlined), Vite 8, Capacitor 8 for Android. No game framework.
+
+## Map of the source
+
+| Folder | What lives there |
+| --- | --- |
+| `src/main.ts` | Boot: `await RAPIER.init()`, renderer, menus, pause/resume, Escape/back button, app lifecycle |
+| `src/core/Loop.ts` | Fixed 60 Hz simulation with render interpolation |
+| `src/render/` | `Renderer` (WebGL, quality presets), `Debug` overlay, `Art` (toon materials, outlines, textures, glow sprites, blob shadows), `Camera` (third-person orbit) |
+| `src/physics/` | `World.ts` (Rapier wrapper, collision groups, ray/shape casts, interpolated `Motion`), `Ragdoll.ts` |
+| `src/characters/` | `Rig` (procedural chibi model), `Face` (expression atlas), `Animator` (springs, procedural animation), `movement.ts` (steering and jump maths), `Character` (controller) |
+| `src/controllers/` | `Intent` (what a friend wants to do this tick), `LocalInput` (keyboard, mouse, touch), `BotController` (breadcrumb follower) |
+| `src/social/` | `Grab.ts` (grab, carry, throw, hang, bump knockdowns), `Emotes.ts` |
+| `src/world/` | `Kit` (area builder), `Trailhead` (the playground area) |
+| `src/game/` | `Game` (one running area: party, bots, social rules, photo mode), `PhotoAlbum`, `systems/` (`Audio`, `Save`, `Script`) |
+| `src/ui/` | `dom.ts` helpers, `Menus` (title, pause, settings, credits, album), `HUD` (touch controls, bubbles, prompts, emote wheel), `style.css` |
+| `src/assets/manifest.ts` | Every image and audio key with its path |
+
+## Frame and tick
+
+`Loop` runs `tick()` at a fixed `STEP = 1/60` s and `draw(alpha, dt)` once per
+animation frame. A frame never runs more than `MAX_STEPS = 4` ticks (slow devices
+slow the game down instead of spiralling). The next frame is scheduled before any
+work, and errors are caught and logged, so one bad frame cannot freeze the game.
+
+`Game.tick()` order:
+1. `LocalInput.sample()` turns held keys and the stick into a camera-relative move vector.
+2. The leader's position goes into the bots' `Trail`; each `BotController.update()` fills its friend's `Intent`.
+3. `social()` handles the leader's emotes, shout, photo mode, the boost spot and the dark-zone line.
+4. `bumps()` knocks over friends hit by sprinting friends or flying props.
+5. For each friend: `grab()` then `Character.tick()`, then edge-triggered input is cleared.
+6. High-five matching, effect timers, then `physics.step()`.
+
+`Game.draw()` interpolates bodies into meshes (`Motion.interpolate`), updates the
+camera, positions the audio listener, updates the area (fog, water, sky), renders,
+takes a queued photo, and updates the HUD.
+
+Gameplay code must not allocate in `tick()` or `draw()`: reuse module-level or
+member `Vector3`s.
+
+## Rendering and look
+
+- `Renderer`: `WebGLRenderer`, sRGB output, neutral tone mapping, no shadow maps.
+  Quality: Low/Medium/High = pixel ratio 1/1.5/2 (capped by the device); High also
+  enables MSAA (the renderer is recreated when that changes). `resize()` re-applies settings.
+- `Art.toon(color, tileKey?)`: `MeshToonMaterial` with a 3-step gradient ramp and an
+  optional tiling texture from `tiles/`. Missing images fall back to generated noise.
+- `Art.outlined(geometry, material?)`: mesh plus an inverted-hull ink outline
+  (back faces pushed out along normals in the vertex shader).
+- `Art.light(color, size)`: additive glow sprite. `Art.blob(scene, physics, size)`
+  returns an updater that drops a soft shadow disc onto the ground with a ray.
+- Fog is `FogExp2`; areas drive colour and density for mood (see `Trailhead.draw`).
+- Budgets (mid-range phone, Medium): ≤ 150 draw calls, ≤ 150k triangles, 4 friend
+  spotlights plus ≤ 4 point lights, textures ≤ 1024 px. Use `InstancedMesh` for
+  repeated scenery and merge static rock geometry (`Kit.rocks` is merged in `finish()`).
+  The Trailhead measures about 80–115 calls and 70–95k triangles.
+- `?debug=1` shows fps, draw calls, triangles and active bodies; F1 toggles collider wireframes.
+  In debug mode `window.hollow` is the running `Game`.
+
+## Physics
+
+`Physics` wraps a Rapier `World` (gravity `MOVE.gravity` = 17 m/s², 6 solver iterations).
+
+Collision groups (`Group`): `world` 1, `character` 2, `doll` 4 (ragdoll parts), `loose` 8
+(grabbable props), `sensor` 16, `camera` 32. `solid = world | loose` is what feet and rays
+stand on; `scenery = world | camera` is static level geometry that also blocks the camera.
+`groups(member, filter)` packs Rapier's interaction bits.
+
+Helpers: `create(bodyDesc, colliderDesc, member, filter)` returns a `Motion`
+(position, rotation and velocity read back every step, with previous values for
+interpolation); `fixed(colliderDesc, member)`; `sensor(center, halfExtents)`;
+`ray(origin, dir, length, mask, exclude)`; `cast(origin, dir, shape, length, mask, exclude)`.
+
+Rapier quirk: `createImpulseJoint` returns a plain `ImpulseJoint` for spherical joints,
+so `configureMotorPosition` is borrowed from `R.SphericalImpulseJoint.prototype` (see `Ragdoll.ts`).
+
+## Characters
+
+### Rig and face
+`Rig` builds a friend (about 1.25 m tall, head about 40%) from merged, vertex-coloured
+spheres, tori and boxes, one outlined mesh per segment: `parts[0]` torso, `[1]` head,
+`[2,3]` arms, `[4,5]` legs, all children of `pose` under `root`. Outfits per friend id:
+0 Mira (red rain jacket, dark curly bun, small backpack), 1 Jonah (blue hoodie, grey
+beanie, camera), 2 Tess (mustard windbreaker, blond bob, coiled rope), 3 Kai (olive vest,
+backwards cap, big pack). Each has a headlamp: a `SpotLight` (about 12 m), a beam cone
+and a lens glint; `lighting(on)` toggles it.
+
+`Face` is a curved plane on the head that shows one cell of `faces/friend_faces.png`
+(3×3: neutral, blink, happy, laugh, surprised, scared, determined, dizzy, sleepy).
+Without the image a canvas fallback draws the same expressions.
+
+### Controller (`Character`)
+A dynamic Rapier capsule with locked rotations (radius `MOVE.radius` 0.3, half height
+`MOVE.half` 0.57). Velocity is steered toward the input each tick (`steer()` in
+`movement.ts`). Tuning constants are in `src/config.ts` `MOVE`:
+
+| Constant | Value | Meaning |
+| --- | --- | --- |
+| `run` / `sneak` / `swim` | 4.5 / 1.8 / 2.55 m/s | Top speeds (Shift or crouch = sneak) |
+| `acceleration` / `braking` / `air` | 26 / 32 / 8 m/s² | Ground speed-up, ground stop, air control |
+| `jump` | 6.75 m/s | Take-off speed (about 1.3 m with gravity 17); releasing early cuts the rise to 48% |
+| `coyote` / `buffer` | 0.115 / 0.14 s | Late jump after leaving a ledge / early press before landing |
+| `step` | 0.265 m | Automatic step-up height |
+| `slopeCos` | 0.67 | Steepest walkable slope (about 48°) |
+| `fall` | 4 m | Falls higher than this ragdoll on landing |
+| `bounce` | 12.8 m/s | Mushroom bounce speed |
+
+Ground is found with a ball shape cast under the capsule. Water sensors make a friend
+swim (bobbing at the surface; nobody drowns). Crouching shrinks the capsule.
+Landing squashes the rig, plays a sound and, for the local player, a haptic tick.
+
+### Animator
+Procedural, no clips. A `Spring` (`tick(goal, k, drag)`) gives lag and overshoot.
+Inputs: speed (stride), vertical speed (nod), acceleration (lean), turn rate (tilt).
+Poses: walk/run cycle with arm swing, idle breathing and look-around, sneak, swim
+paddle, ledge hang, being carried (wiggle), lifting, free-fall flail with scared face,
+sit, dance, wave, point, high five. `react(expression, seconds)` overrides the face
+briefly; blinking is random.
+
+### Ragdoll
+`Character.flop(velocity)` disables the capsule and builds a 6-body ragdoll from the
+current pose: torso capsule, head ball, four limb capsules, joined to the torso with
+spherical joints (soft position motors) plus rope joints that cap how far limbs swing.
+It is seeded with the friend's velocity and a little spin. `Recovery` gets the friend
+up once the doll has been quiet for 0.26 s (after at least 0.72 s) or after 2.5 s at
+most; the capsule is placed on the ground under the torso, with a dizzy face, a shake
+and 0.88 s of knockdown immunity.
+
+Triggers: Flop button (G), falls over `MOVE.fall`, being thrown, being bumped by a
+friend running faster than 4 m/s, being hit by a prop moving faster than about 5.5 m/s.
+
+## Social mechanics (`social/`, `Game.social`)
+
+- **Grab** (hold F / right mouse / Grab button): picks the best target in front within
+  1.8 m (friends or `Kit.loose` props). A friend who is still or crouching is **lifted
+  overhead**; a moving friend is towed by a spring joint. Props are held in front.
+  Grabbing near a `Kit.ledge` edge **hangs** from it; Jump **mantles** up. A friend
+  pulling a hanging friend away from the wall hauls them up.
+- **Throw** (left mouse / Throw button while holding): friends fly in the camera's
+  direction at about 7.3 m/s and ragdoll; props spin. Being held: press Jump to wriggle free.
+- **Boost spot** (`Trailhead.boost`, the gold ring): stand on it and Interact; the
+  nearest bot lifts and throws you high onto the ledge (the throw-only shortcut).
+- **Emotes** (1–6 or the emote wheel): wave, point (drops a ping where the camera
+  looks), high five (bots walk over; matching facing friends slap with sparkles),
+  dance (bots join in), sit, headlamp toggle.
+- **Shout** (H): "HEY!" bubble with an echo; bots hurry to you for about 3 s.
+- **Photo mode** (Q): narrower view and a viewfinder; friends in frame turn and pose;
+  Interact or click saves a 320×180 JPEG to IndexedDB (`hollow.album`, newest 24 kept),
+  shown in the Photo album menu.
+
+## Bots
+
+`BotController` steers a friend through its own `Intent`, like a player would.
+- Follows the leader's breadcrumb `Trail` (96 crumbs, one per 0.5 m), each bot a
+  different number of crumbs behind; jumps when the path rises or it is stuck.
+- When the leader idles, bots gather around and look about (sometimes at the boost spot).
+- Copies crouch and headlamp state. Answers a shout, joins dances and high fives.
+- If a bot is off-screen and stuck for 3 s or more than 20 m away, it teleports to a
+  crumb behind the leader (`catchUp`).
+
+## Camera
+
+Third-person orbit around a smoothed pivot above the leader. `look(dx, dy)` from mouse,
+pointer lock or a right-side touch drag; pitch is clamped (`CAMERA.minPitch`/`maxPitch`).
+Distance `CAMERA.distance` 4.5 m (3 m when crouching, 5.4 m in photo mode) with a
+0.43 m shoulder offset. A sphere cast against `Group.camera` pulls it in front of walls
+(snaps in fast, eases out slowly). After `CAMERA.delay` 1.5 s without looking, moving
+toward the camera swings it back behind the leader. Landings from big falls kick the FOV.
+`shot(position, target, ms)` and `follow()` are for scripted camera moves.
+
+## Controls
+
+Touch: left third of the screen spawns a floating stick; drag anywhere else to look.
+Buttons: Jump, Grab (hold), Throw (shown while holding), Interact (shown when there is
+something to do), Photo, Crouch (toggle), Emote (opens the wheel: wave, point, high five,
+dance, shout, flop, sit, headlamp), Pause. Icons come from `ui/icons3d.png`, then
+`ui/icons.png`, then text glyphs. Control size and look sensitivity are in Settings.
+
+Desktop: WASD move, mouse look (click to lock the pointer), Space jump, Shift walk,
+C crouch, F or right mouse grab, left mouse throw, E interact, G flop, H shout,
+1–6 emotes, Q photo, Esc pause.
+
+## Building an area (`Kit`)
+
+Subclass `Kit` and call its builders in the constructor, then `finish()`:
+
+| Builder | Makes |
+| --- | --- |
+| `terrain()` | 80×60 m heightfield from `height(x, z)` with a trail colour mask and moss blend |
+| `wall(x, y, z, w, h, d, visible?, angle?)` | Static box collider; visible ones are merged into one rock mesh |
+| `bounds(points)` | Invisible walls around a polygon: the last line of the play space |
+| `ledge(x, y, z, w, d)` | A block with a grabbable top edge (hang and mantle) |
+| `pool(x, z, w, d, y)` | Water surface plus a swim sensor |
+| `prop('log' \| 'crate' \| 'stone', x, z)` | Grabbable, throwable dynamic prop with blob shadow |
+| `bridge()` | Jointed wobbly plank bridge (springs hold it up) |
+| `forest()` | Instanced trees, boulders and billboard plants with colliders |
+
+Boundaries come in three layers: natural barriers first (cliffs, dense trees, boulders,
+water), then **deterrents** (soft pushes that explain themselves, such as the Trailhead's
+"too dark" sensor that darkens the fog, pushes friends back and has a friend comment),
+and invisible walls (`bounds`) as the final guarantee. Never rely on walls alone.
+
+An area also implements `draw(alpha, t, eye, player)` for per-frame mood (fog, sky,
+animated scenery) and exposes what `Game` needs: `boost`, `mushroom`, `dark`, plus
+`Kit`'s `loose`, `ledges`, `water`, `planks`. R2 generalizes `Game` to take any area and
+its scripts.
+
+## Scripts and events
+
+`ScriptRunner` runs async story scripts one after another against a `ScriptContext`
+whose commands (`bubble`, `hint`, `playMusic`, `sfx`, `shot`, `pan`, `follow`, `emote`,
+`face`, `ragdoll`, and the rest listed in `Commands`) come from `WorldEvents`.
+`WorldEvents.subscribe` sees every command before it runs; multiplayer will replicate
+through it. Scripts stop running after `close()`.
+
+## Audio
+
+`sound` (`systems/Audio.ts`): music and ambience stream through `HTMLAudioElement`s
+routed into WebAudio gain nodes with crossfades (`loop(channel, key, fade)`); short
+effects are decoded once and played as buffers (`sfx(key)`, positional `sfxAt(key, p)`
+with a panner, echo on voices); `giggle(p)` is a synthesized laugh; `listener()`
+follows the camera. Audio unlocks on the first tap or key press.
+
+## Saves
+
+`localStorage` key `hollow.save.v1`: unlocked chapters, collectibles, photo spots,
+`seenControls`, settings (quality, sensitivity, invert Y, music, SFX, control size,
+haptics, nickname, server URL). `readSave` repairs damaged or partial saves.
+
+## Tests
+
+`npm test` (Vitest, no WebGL): save repair, manifest, script ordering, steering,
+jump/coyote/buffer, breadcrumbs and catch-up, ragdoll recovery timing, high-five
+matching, input mapping. `npm run typecheck` and `npm run build` must pass too.

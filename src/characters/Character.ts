@@ -1,0 +1,209 @@
+import R from '@dimforge/rapier3d-compat'
+import * as T from 'three'
+import { MOVE, STEP } from '../config'
+import { down, Group, type Motion, solid } from '../physics/World'
+import { Ragdoll } from '../physics/Ragdoll'
+import { Jump, steer } from './movement'
+import { Animator } from './Animator'
+import { Rig } from './Rig'
+import type { Trailhead } from '../world/Trailhead'
+import type { Ledge, Loose } from '../world/Kit'
+import type { Intent } from '../controllers/InputSource'
+import { angleDelta, type Emote } from '../social/Emotes'
+import { sound, impact } from '../game/systems/Audio'
+
+const foot=new R.Ball(.273)
+const zero=new T.Vector3()
+export class Character {
+  readonly motion:Motion
+  readonly rig:Rig
+  readonly anim:Animator
+  private shadow:(p:T.Vector3)=>void
+  private probe=new T.Vector3()
+  private dir=new T.Vector3()
+  private jump=new Jump()
+  private peak=0
+  private lastSpeed=0
+  private footsteps=0
+  private crouched=false
+  yaw=Math.PI
+  turn=0
+  acceleration=0
+  grounded=false
+  swimming=false
+  lamp=true
+  dark=false
+  landing=0
+  immunity=0
+  emote?:Emote
+  emoteTime=0
+  slap=0
+  doll?:Ragdoll
+  held?:Character|Loose
+  heldBy?:Character
+  lifting=false
+  hanging?:Ledge
+  joint?:R.ImpulseJoint
+  constructor(readonly id:number,readonly area:Trailhead,readonly input:Intent,spawn:T.Vector3) {
+    this.rig=new Rig(id,area.art,area.scene)
+    this.anim=new Animator(this.rig)
+    this.shadow=area.art.blob(area.scene,area.physics,1.18)
+    this.motion=area.physics.create(R.RigidBodyDesc.dynamic().lockRotations().setCcdEnabled(true)
+      .setTranslation(spawn.x,spawn.y,spawn.z),
+      R.ColliderDesc.capsule(MOVE.half-MOVE.radius,MOVE.radius).setMass(14).setFriction(0),Group.character)
+    this.peak=spawn.y
+    if(id) this.yaw=0
+  }
+  get body() {return this.motion.body}
+  get p() {return (this.doll?.parts[0]??this.motion).p}
+  get v() {return (this.doll?.parts[0]??this.motion).v}
+  warp(to:T.Vector3) {
+    this.body.setTranslation(to,true)
+    this.body.setLinvel(zero,true)
+    this.motion.reset()
+    this.peak=to.y
+    this.grounded=false
+  }
+  flop(velocity=this.v) {
+    if(this.doll || this.held || this.heldBy) return
+    this.hanging=this.emote=undefined
+    this.body.setEnabled(false)
+    this.doll=new Ragdoll(this.area.physics,this.rig,this.p,velocity,this.yaw)
+    sound.sfxAt('land',this.p)
+    if(!this.id) impact(true)
+  }
+  private recover() {
+    const pos=this.probe.copy(this.p)
+    pos.y+=.68
+    const hit=this.area.physics.ray(pos,down,1.63)
+    if(hit) pos.y+=MOVE.half+.04-hit.timeOfImpact
+    this.doll!.dispose()
+    this.doll=undefined
+    this.body.setEnabled(true)
+    this.warp(pos)
+    this.anim.shake=.45
+    this.anim.squash.v=3.4
+    this.anim.react('dizzy',.55)
+    this.immunity=.88
+  }
+  private stepUp(dx:number,dz:number) {
+    const {physics}=this.area
+    const p=this.probe.copy(this.p)
+    p.y-=MOVE.half-.055
+    this.dir.set(dx,0,dz).normalize()
+    const obstacle=physics.ray(p,this.dir,.39)
+    if(!obstacle || obstacle.normal.y>=MOVE.slopeCos) return
+    p.addScaledVector(this.dir,.4)
+    p.y+=MOVE.step
+    const top=physics.ray(p,down,MOVE.step)
+    if(top && top.normal.y>=MOVE.slopeCos && top.timeOfImpact>0) {
+      const lift=MOVE.step+.055-top.timeOfImpact
+      p.copy(this.p)
+      p.y+=lift
+      this.body.setTranslation(p,true)
+    }
+  }
+  tick(t:number) {
+    const {physics}=this.area
+    const {input,v,p,anim}=this
+    this.immunity-=STEP
+    this.slap=Math.max(0,this.slap-STEP)
+    this.emoteTime-=STEP
+    this.landing*=.89
+    if(this.doll) {
+      if(this.doll.tick()) this.recover()
+      return
+    }
+    if(this.emoteTime<=0 || input.pressed || Math.hypot(input.x,input.z)>.1) this.emote=undefined
+    const collider=this.body.collider(0)
+    if(this.crouched!==input.crouch) {
+      this.crouched=input.crouch
+      const delta=this.crouched?.081:0
+      collider.setHalfHeight(MOVE.half-MOVE.radius-delta)
+      collider.setTranslationWrtParent({x:0,y:-delta,z:0})
+    }
+    this.dark=physics.world.intersectionPair(collider,this.area.dark)
+    if(this.heldBy || this.hanging) {
+      this.peak=p.y
+      if(this.hanging) this.body.setLinvel(zero,true)
+      anim.update(this,t)
+      return
+    }
+    const old=this.grounded,wasWet=this.swimming
+    this.swimming=false
+    if(p.y<-.11) for(const water of this.area.water) {
+      if(physics.world.intersectionPair(collider,water)) this.swimming=true
+    }
+    if(this.swimming&&!wasWet) sound.sfxAt('splash',p)
+    this.probe.copy(p).y-=MOVE.half-.32
+    const ground=physics.cast(this.probe,down,foot,.123,solid,this.body)
+    this.grounded=!this.swimming && !!ground && ground.normal1.y>=MOVE.slopeCos && v.y<1.35
+    if (this.grounded && !old) {
+      const drop=this.peak-p.y
+      this.landing=Math.max(0,drop-1.46)
+      if(drop>.32) {
+        anim.squash.v=-Math.min(9,3+drop)
+        sound.sfxAt('land',p)
+        if(!this.id) impact(drop>3)
+      }
+      if(ground?.collider.handle===this.area.mushroom.handle) {
+        v.y=MOVE.bounce
+        this.grounded=false
+        anim.squash.v=-9
+        this.area.boing=.72
+        sound.sfxAt('bell',p)
+      } else if(drop>MOVE.fall && this.immunity<=0 && !this.held) {
+        this.flop()
+        return
+      }
+    }
+    if(this.grounded||this.swimming) this.peak=p.y
+    else this.peak=Math.max(this.peak,p.y)
+    const speed=this.swimming?MOVE.swim:input.crouch||input.slow?MOVE.sneak:MOVE.run
+    const dx=input.x*speed,dz=input.z*speed
+    this.turn=0
+    if(dx*dx+dz*dz>.01) {
+      this.turn=angleDelta(Math.atan2(dx,dz),this.yaw)
+      this.yaw+=this.turn*.245
+      if(this.grounded) this.stepUp(dx,dz)
+    }
+    v.x=steer(v.x,dx,this.grounded||this.swimming)
+    v.z=steer(v.z,dz,this.grounded||this.swimming)
+    if(this.swimming) {
+      v.y=T.MathUtils.clamp((-.31-p.y)*9+.25+Math.sin(t*4)*.17,-2.8,3.5)
+      if(p.x< -16) v.x=Math.max(v.x,1.7)
+    } else {
+      const vy=this.jump.update(this.grounded,input.pressed,input.jump,v.y)
+      if(vy===MOVE.jump) {
+        anim.squash.v=5.4
+        this.grounded=false
+        sound.sfxAt('jump',p)
+        if(!this.id) impact()
+      }
+      v.y=vy
+    }
+    if(this.dark) {
+      v.z=Math.max(2,v.z)
+      this.yaw+=angleDelta(0,this.yaw)*.25
+    }
+    const current=Math.hypot(v.x,v.z)
+    this.acceleration=(current-this.lastSpeed)*10
+    this.lastSpeed=current
+    this.footsteps+=current*STEP
+    if(!this.id && this.grounded && current>.42 && this.footsteps>1.61) {
+      sound.sfxAt('step',p)
+      this.footsteps=0
+    }
+    this.body.setLinvel(v,true)
+    anim.update(this,t)
+  }
+  draw(alpha:number,t:number) {
+    if(this.doll) this.doll.render(alpha)
+    else {
+      this.motion.interpolate(this.rig.root,alpha)
+      this.rig.root.rotation.y=this.yaw
+    }
+    this.rig.lighting(this.lamp && (!this.dark||Math.sin(t*41+this.id)>.1))
+    this.shadow(this.doll?this.rig.parts[0].position:this.rig.root.position)
+  }
+}

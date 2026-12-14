@@ -1,4 +1,4 @@
-# Hollow · A1 and A2 art log
+# Hollow · A1, A2 and A3 art log
 
 All source paintings and sheets were generated with the built-in image generation tool. Raw paths are relative to `art/raw/`. Deliverables are relative to `public/assets/images/`. Each block records the complete prompt verbatim. Sheet entries share one prompt across the listed outputs.
 
@@ -665,4 +665,240 @@ An imperfect handheld photograph taken hurriedly in low light within this painte
 Hand-painted 2D video game art, stylized and slightly cartoonish like a modern indie adventure game. Soft painterly shading, clean readable shapes, gentle dark outlines on characters and props. Palette: muted earthy cave tones (umber, slate blue, moss) with bioluminescent teal/cyan and warm amber lantern light as accents. No text, no letters, no watermark, no UI, no frame or border.
 Full-bleed cinematic story panel for Hollow. Landscape 1536x1024, 3:2.
 Extreme close-up of just the ancient carving on the bottom left building in this reference photo. The old weathered stone relief fills the ENTIRE view. Straight-on macro view of a cracked, pitted ochre-grey stone block, square spiral carvings at either end, tufts of moss, warm grazing lamplight and deep chiseled shadows. In the center, EXACTLY FOUR very distinct simplified ancient carved human figures in a single row with backpacks and boots walking to the RIGHT entering one dark arched cave with hanging stalactites. The crucial detail now visible: EACH of the FOUR humans has a very clear round bright golden lamp set on a band on their forehead, each projecting a small carved fan of golden light forward to the right. All four lights distinct. Figures are worn petroglyphs incised into stone, shallow and stylized like the reference carving, not living figures. Preserve the great age of the carving. No view of the town, no living beings, no writing.
+```
+
+## A3 · 3D art
+
+Built-in image generation supplied all source art. The seven pre-existing terrain paintings are listed above with their original prompts. The brief counted ten existing tiles, but the asset contract and both asset directories contained seven. All seven were resampled from the originals alongside the ten new paintings below. Each of the 17 colours has a corresponding `_n.png` derived from wrapped, smoothed luminance using Sobel gradients.
+
+### `friend_faces.png`
+
+Selected for `faces/friend_faces.png`. Measured eye centres set the scale and translation of each cell. The open and closed eyes share anchors at (72, 120) and (184, 120).
+
+```text
+Hand-painted 2D video game art, stylized and slightly cartoonish like a modern indie adventure game. Soft painterly shading, clean readable shapes, gentle dark outlines on characters and props. Palette: muted earthy cave tones (umber, slate blue, moss) with bioluminescent teal/cyan and warm amber lantern light as accents. No text, no letters, no watermark, no UI, no frame or border.
+Square expression atlas for Hollow. Exactly nine evenly spaced sets of floating facial features on ONE sheet, three equal columns x three equal rows in strict reading order. No grid lines. One cute chibi game character facing straight ahead, nine expressions. ONLY two eyes, eyebrows, small mouth and very small peachy terracotta blush ovals below eyes. The background magenta is fully visible between these features. Absolutely NO head, skin, mask, hair, ears, nose, chin or face outline. Thick rounded dark espresso outlines with slight painted highlights. Simple bold iconic shapes, expressive and very readable at tiny scale. Identical eye spacing, eye size and eye baseline across all cells, generous empty margins, symmetrical.
+Top row: 1 neutral awake calm with tiny smile, 2 blink both eyes fully closed flat, 3 very happy open eyes cheerful broad smile.
+Middle row: 4 laughing eyes closed in upward arches wide open happy mouth, 5 surprised eyes round and tiny O mouth, 6 scared worried raised brows fearful wobbly mouth.
+Bottom row: 7 determined angled brows resolute mouth, 8 dizzy BOTH eyes replaced by bold dark spirals and squiggly mouth, 9 sleepy half-closed drooping eyelids and tiny relaxed mouth. No extra marks.
+Human friend. Big dark brown oval eyes with white catchlights and amber-brown reflected light near base, soft chestnut eyebrows. Rosy warm coral-orange cheek dabs.
+Isolated on a perfectly flat solid #FF00FF magenta background, no cast shadow, no ground, no gradient, nothing touching the image edges. Never use magenta or pink in the subject itself.
+```
+
+### `lizard_faces.png`
+
+Selected for `faces/lizard_faces.png`. Measured eye centres set the scale and translation of each cell. The open and closed eyes share anchors at (72, 120) and (184, 120).
+
+```text
+Hand-painted 2D video game art, stylized and slightly cartoonish like a modern indie adventure game. Soft painterly shading, clean readable shapes, gentle dark outlines on characters and props. Palette: muted earthy cave tones (umber, slate blue, moss) with bioluminescent teal/cyan and warm amber lantern light as accents. No text, no letters, no watermark, no UI, no frame or border.
+Square expression atlas for Hollow. Exactly nine evenly spaced sets of floating facial features on ONE sheet, three equal columns x three equal rows in strict reading order. No grid lines. One cute chibi game character facing straight ahead, nine expressions. ONLY two eyes, eyebrows, small mouth and very small peachy terracotta blush ovals below eyes. The background magenta is fully visible between these features. Absolutely NO head, skin, mask, hair, ears, nose, chin or face outline. Thick rounded dark espresso outlines with slight painted highlights. Simple bold iconic shapes, expressive and very readable at tiny scale. Identical eye spacing, eye size and eye baseline across all cells, generous empty margins, symmetrical.
+Top row: 1 neutral awake calm with tiny smile, 2 blink both eyes fully closed flat, 3 very happy open eyes cheerful broad smile.
+Middle row: 4 laughing eyes closed in upward arches wide open happy mouth, 5 surprised eyes round and tiny O mouth, 6 scared worried raised brows fearful wobbly mouth.
+Bottom row: 7 determined angled brows resolute mouth, 8 dizzy BOTH eyes replaced by bold dark spirals and squiggly mouth, 9 sleepy half-closed drooping eyelids and tiny relaxed mouth. No extra marks.
+Endearing friendly gecko person. Huge bright warm golden amber iris eyes, soft vertical black pupils with white highlights, subtle short teal brow ridges and a small wide mouth line. No muzzle or reptile head. No teeth. Gentle ordinary friend.
+Isolated on a perfectly flat solid #FF00FF magenta background, no cast shadow, no ground, no gradient, nothing touching the image edges. Never use magenta or pink in the subject itself.
+```
+
+### `icons3d_a.png`
+
+Selected for frames 1–8 of `ui/icons3d.png`. Style reference from `ui/icons.png`.
+
+```text
+Hand-painted 2D video game art, stylized and slightly cartoonish like a modern indie adventure game. Soft painterly shading, clean readable shapes, gentle dark outlines on characters and props. Palette: muted earthy cave tones (umber, slate blue, moss) with bioluminescent teal/cyan and warm amber lantern light as accents. No text, no letters, no watermark, no UI, no frame or border.
+Use the supplied icon strip as style reference only. Match its chunky warm ivory highlights, soft beige painted shading, navy ink contours, muted teal shadows and cyan accents. Create a new landscape sheet exactly FOUR columns by TWO rows, eight distinct action glyphs, one centered per equal square cell, with wide clear gutters between. No separators. Very bold, legible at 48px. Consistent simple chibi adventurer silhouette where a person is requested, same spiky hair and teal scarf as reference. No buttons or discs behind symbols.
+Isolated on a perfectly flat solid #FF00FF magenta background, no cast shadow, no ground, no gradient, nothing touching the image edges. Never use magenta or pink in the subject itself.
+Top row, left to right: jump (leaping scarf adventurer with up arrow), grab (one open splayed palm), throw (one big curving ballistic arrow arcing up then down to the right with a flying pebble), interact (one index finger pointing up touching three cyan action ticks).
+Bottom row: camera, crouch (squatting adventurer), emote (round cheerful smiling face), wave (a single tilted waving hand with curved cyan motion strokes).
+```
+
+### `icons3d_b.png`
+
+Discarded. The reference and sheet instructions were missing from this attempt, and a cave filled the background.
+
+```text
+Hand-painted 2D video game art, stylized and slightly cartoonish like a modern indie adventure game. Soft painterly shading, clean readable shapes, gentle dark outlines on characters and props. Palette: muted earthy cave tones (umber, slate blue, moss) with bioluminescent teal/cyan and warm amber lantern light as accents. No text, no letters, no watermark, no UI, no frame or border.
+undefinedTop row, left to right: point (single hand with index finger extended horizontally to the RIGHT), high-five (TWO hands slapping palms together high with three cyan impact ticks), dance (two joined musical notes), shout (megaphone with sound rays).
+Bottom row: flop (little adventurer ragdoll tumbling backward in midair, limp arms and legs flailing), sit (adventurer seated on floor knees bent in profile), headlamp (elastic headband with glowing round lamp on the front), pause (two thick ivory vertical bars).
+```
+
+### `icons3d_b-v2.png`
+
+Selected for frames 9–16 of `ui/icons3d.png`. Style reference from `ui/icons.png`.
+
+```text
+Hand-painted 2D video game art, stylized and slightly cartoonish like a modern indie adventure game. Soft painterly shading, clean readable shapes, gentle dark outlines on characters and props. Palette: muted earthy cave tones (umber, slate blue, moss) with bioluminescent teal/cyan and warm amber lantern light as accents. No text, no letters, no watermark, no UI, no frame or border.
+Use the supplied icon strip as style reference only. Match its chunky warm ivory highlights, soft beige painted shading, navy ink contours, muted teal shadows and cyan accents. Create a new landscape sheet exactly FOUR columns by TWO rows, eight distinct action glyphs, one centered per equal square cell, with wide clear gutters between. No separators. Very bold, legible at 48px. Consistent simple chibi adventurer silhouette where a person is requested, same spiky hair and teal scarf as reference. No buttons or discs behind symbols.
+Isolated on a perfectly flat solid #FF00FF magenta background, no cast shadow, no ground, no gradient, nothing touching the image edges. Never use magenta or pink in the subject itself.
+Top row, left to right: point (single hand with index finger extended horizontally to the RIGHT), high-five (TWO hands slapping palms together high with three cyan impact ticks), dance (two joined musical notes), shout (megaphone with sound rays).
+Bottom row: flop (little adventurer ragdoll tumbling backward in midair, limp arms and legs flailing), sit (adventurer seated on floor knees bent in profile), headlamp (elastic headband with glowing round lamp on the front), pause (two thick ivory vertical bars).
+```
+
+### `moss.png`
+
+Selected for `tiles/moss.png` and `tiles/moss_n.png`.
+
+```text
+Hand-painted 2D video game art, stylized and slightly cartoonish like a modern indie adventure game. Soft painterly shading, clean readable shapes, gentle dark outlines on characters and props. Palette: muted earthy cave tones (umber, slate blue, moss) with bioluminescent teal/cyan and warm amber lantern light as accents. No text, no letters, no watermark, no UI, no frame or border.
+Square seamless repeating material texture for Hollow, full bleed, fills the canvas edge to edge. Orthographic straight-on view of a flat surface. Tileable on both axes. Uniform diffuse lighting, balanced density of detail, moderate contrast, broad hand-painted brushwork. No perspective, shadows cast by outside objects, gradients, vignettes, focal point, or scenery.
+A dense carpet of plush soft forest moss, overlapping irregular pillows in muted olive, rich jade and touches of yellow-green, tiny leaf clusters and short brush dabs, dark teal recesses. No rocks or special objects.
+```
+
+### `sand_wet.png`
+
+Selected for `tiles/sand_wet.png` and `tiles/sand_wet_n.png`.
+
+```text
+Hand-painted 2D video game art, stylized and slightly cartoonish like a modern indie adventure game. Soft painterly shading, clean readable shapes, gentle dark outlines on characters and props. Palette: muted earthy cave tones (umber, slate blue, moss) with bioluminescent teal/cyan and warm amber lantern light as accents. No text, no letters, no watermark, no UI, no frame or border.
+Square seamless repeating material texture for Hollow, full bleed, fills the canvas edge to edge. Orthographic straight-on view of a flat surface. Tileable on both axes. Uniform diffuse lighting, balanced density of detail, moderate contrast, broad hand-painted brushwork. No perspective, shadows cast by outside objects, gradients, vignettes, focal point, or scenery.
+Fine damp packed lakeshore sand, muted cool umber and soft taupe, subtle shallow wandering tide ripples and sparse tiny grains with subdued pale glints. No water surface, shells or footprints.
+```
+
+### `mushroom_cap.png`
+
+Selected for `tiles/mushroom_cap.png` and `tiles/mushroom_cap_n.png`.
+
+```text
+Hand-painted 2D video game art, stylized and slightly cartoonish like a modern indie adventure game. Soft painterly shading, clean readable shapes, gentle dark outlines on characters and props. Palette: muted earthy cave tones (umber, slate blue, moss) with bioluminescent teal/cyan and warm amber lantern light as accents. No text, no letters, no watermark, no UI, no frame or border.
+Square seamless repeating material texture for Hollow, full bleed, fills the canvas edge to edge. Orthographic straight-on view of a flat surface. Tileable on both axes. Uniform diffuse lighting, balanced density of detail, moderate contrast, broad hand-painted brushwork. No perspective, shadows cast by outside objects, gradients, vignettes, focal point, or scenery.
+Pale teal luminous cave mushroom cap SKIN seen flat, smooth mottled dusky aqua, with scattered softly glowing mint cyan spots in loose groups, varied small sizes and organic softly defined edges. No entire mushroom, no radial center.
+```
+
+### `mushroom_stem.png`
+
+Selected for `tiles/mushroom_stem.png` and `tiles/mushroom_stem_n.png`.
+
+```text
+Hand-painted 2D video game art, stylized and slightly cartoonish like a modern indie adventure game. Soft painterly shading, clean readable shapes, gentle dark outlines on characters and props. Palette: muted earthy cave tones (umber, slate blue, moss) with bioluminescent teal/cyan and warm amber lantern light as accents. No text, no letters, no watermark, no UI, no frame or border.
+Square seamless repeating material texture for Hollow, full bleed, fills the canvas edge to edge. Orthographic straight-on view of a flat surface. Tileable on both axes. Uniform diffuse lighting, balanced density of detail, moderate contrast, broad hand-painted brushwork. No perspective, shadows cast by outside objects, gradients, vignettes, focal point, or scenery.
+Warm ivory ochre mushroom stalk surface, softly fluted organic vertical strands of varying widths with a few fine fibers and pale cool shading in the grooves. Soft spongy texture. No cap or gills.
+```
+
+### `bark_root.png`
+
+Selected for `tiles/bark_root.png` and `tiles/bark_root_n.png`.
+
+```text
+Hand-painted 2D video game art, stylized and slightly cartoonish like a modern indie adventure game. Soft painterly shading, clean readable shapes, gentle dark outlines on characters and props. Palette: muted earthy cave tones (umber, slate blue, moss) with bioluminescent teal/cyan and warm amber lantern light as accents. No text, no letters, no watermark, no UI, no frame or border.
+Square seamless repeating material texture for Hollow, full bleed, fills the canvas edge to edge. Orthographic straight-on view of a flat surface. Tileable on both axes. Uniform diffuse lighting, balanced density of detail, moderate contrast, broad hand-painted brushwork. No perspective, shadows cast by outside objects, gradients, vignettes, focal point, or scenery.
+Thick old tree root bark, sinuous vertical woody ridges with broken angular facets, warm dark umber and chestnut, cool deep grooves. No foliage or moss.
+```
+
+### `fabric.png`
+
+Selected for `tiles/fabric.png` and `tiles/fabric_n.png`.
+
+```text
+Hand-painted 2D video game art, stylized and slightly cartoonish like a modern indie adventure game. Soft painterly shading, clean readable shapes, gentle dark outlines on characters and props. Palette: muted earthy cave tones (umber, slate blue, moss) with bioluminescent teal/cyan and warm amber lantern light as accents. No text, no letters, no watermark, no UI, no frame or border.
+Square seamless repeating material texture for Hollow, full bleed, fills the canvas edge to edge. Orthographic straight-on view of a flat surface. Tileable on both axes. Uniform diffuse lighting, balanced density of detail, moderate contrast, broad hand-painted brushwork. No perspective, shadows cast by outside objects, gradients, vignettes, focal point, or scenery.
+Woven lizard folk cloth dyed deep muted petrol teal, fine visible thick woven yarn grain. Repeating tribal pattern of small stepped ochre lozenges and simple diamond shapes in horizontal bands, subtle faded gold and desaturated teal thread. Geometric weave. Laid perfectly flat without folds.
+```
+
+### `bronze.png`
+
+Selected for `tiles/bronze.png` and `tiles/bronze_n.png`.
+
+```text
+Hand-painted 2D video game art, stylized and slightly cartoonish like a modern indie adventure game. Soft painterly shading, clean readable shapes, gentle dark outlines on characters and props. Palette: muted earthy cave tones (umber, slate blue, moss) with bioluminescent teal/cyan and warm amber lantern light as accents. No text, no letters, no watermark, no UI, no frame or border.
+Square seamless repeating material texture for Hollow, full bleed, fills the canvas edge to edge. Orthographic straight-on view of a flat surface. Tileable on both axes. Uniform diffuse lighting, balanced density of detail, moderate contrast, broad hand-painted brushwork. No perspective, shadows cast by outside objects, gradients, vignettes, focal point, or scenery.
+Ancient bronze sheet metal worn smooth, rich medium dark golden umber with irregular islands of subtle turquoise verdigris oxidation, buffed flecks of golden bronze and fine scratches. No seams, rivets, edges, engravings or large reflections.
+```
+
+### `plaster.png`
+
+Selected for `tiles/plaster.png` and `tiles/plaster_n.png`.
+
+```text
+Hand-painted 2D video game art, stylized and slightly cartoonish like a modern indie adventure game. Soft painterly shading, clean readable shapes, gentle dark outlines on characters and props. Palette: muted earthy cave tones (umber, slate blue, moss) with bioluminescent teal/cyan and warm amber lantern light as accents. No text, no letters, no watermark, no UI, no frame or border.
+Square seamless repeating material texture for Hollow, full bleed, fills the canvas edge to edge. Orthographic straight-on view of a flat surface. Tileable on both axes. Uniform diffuse lighting, balanced density of detail, moderate contrast, broad hand-painted brushwork. No perspective, shadows cast by outside objects, gradients, vignettes, focal point, or scenery.
+Warm ochre town plaster, pale honey oat clay limewash with layered soft irregular trowel strokes and occasional tiny pits. Low contrast, matte and warm. No bricks or borders.
+```
+
+### `crystal.png`
+
+Selected for `tiles/crystal.png` and `tiles/crystal_n.png`.
+
+```text
+Hand-painted 2D video game art, stylized and slightly cartoonish like a modern indie adventure game. Soft painterly shading, clean readable shapes, gentle dark outlines on characters and props. Palette: muted earthy cave tones (umber, slate blue, moss) with bioluminescent teal/cyan and warm amber lantern light as accents. No text, no letters, no watermark, no UI, no frame or border.
+Square seamless repeating material texture for Hollow, full bleed, fills the canvas edge to edge. Orthographic straight-on view of a flat surface. Tileable on both axes. Uniform diffuse lighting, balanced density of detail, moderate contrast, broad hand-painted brushwork. No perspective, shadows cast by outside objects, gradients, vignettes, focal point, or scenery.
+Teal crystalline mineral surface. Entirely filled with interlocking broad planar polygon facets in deep petrol, luminous turquoise and sea glass cyan. Some narrow refractive highlights. No objects, no individual crystal clusters.
+```
+
+### `caustics.png`
+
+Selected for `tiles/caustics.png` and `tiles/caustics_n.png`.
+
+```text
+Hand-painted 2D video game art, stylized and slightly cartoonish like a modern indie adventure game. Soft painterly shading, clean readable shapes, gentle dark outlines on characters and props. Palette: muted earthy cave tones (umber, slate blue, moss) with bioluminescent teal/cyan and warm amber lantern light as accents. No text, no letters, no watermark, no UI, no frame or border.
+Square seamless repeating material texture for Hollow, full bleed, fills the canvas edge to edge. Orthographic straight-on view of a flat surface. Tileable on both axes. Uniform diffuse lighting, balanced density of detail, moderate contrast, broad hand-painted brushwork. No perspective, shadows cast by outside objects, gradients, vignettes, focal point, or scenery.
+Monochrome grayscale ONLY water caustics light pattern, a continuous organic network of bright silvery white refracted wavy lines wandering across dark charcoal ground, slight soft focus, irregular curved cellular shapes of many sizes. Flat projected light pattern only, no visible floor, no rocks or other detail.
+```
+
+### `foliage.png`
+
+Billboards in `sprites/` for fern, glow_grass, glow_flower and hanging_moss.
+
+```text
+Hand-painted 2D video game art, stylized and slightly cartoonish like a modern indie adventure game. Soft painterly shading, clean readable shapes, gentle dark outlines on characters and props. Palette: muted earthy cave tones (umber, slate blue, moss) with bioluminescent teal/cyan and warm amber lantern light as accents. No text, no letters, no watermark, no UI, no frame or border.
+Side view. Isolated on a perfectly flat solid #FF00FF magenta background, no cast shadow, no ground, no gradient, nothing touching the image edges. Never use magenta or pink in the subject itself.
+Square 2 by 2 environment sprite sheet. Four separate highly legible medium-detailed plant cutouts for Hollow. Leave wide magenta margins between all and around outside. No soil, pots, stones, detached bits, light halos or grid lines. Delicate deep blue-green contours and broad directional painterly highlights. Top left: clump of three to five arching fern fronds with moss green leaflets. Top right: tuft of slender curved blades of dark teal grass with luminous cyan tips. Bottom left: one magical glowing pale aqua five-petal flower with warm amber center on a slender curved stem and a few teal leaves. Bottom right: irregular curtain of shaggy olive hanging moss with loose tapering tendrils, growing down from a horizontal tuft at the top.
+```
+
+### `scatter.png`
+
+Billboards in `sprites/` for pebbles, leaf, spark and drip.
+
+```text
+Hand-painted 2D video game art, stylized and slightly cartoonish like a modern indie adventure game. Soft painterly shading, clean readable shapes, gentle dark outlines on characters and props. Palette: muted earthy cave tones (umber, slate blue, moss) with bioluminescent teal/cyan and warm amber lantern light as accents. No text, no letters, no watermark, no UI, no frame or border.
+Side view. Isolated on a perfectly flat solid #FF00FF magenta background, no cast shadow, no ground, no gradient, nothing touching the image edges. Never use magenta or pink in the subject itself.
+Square 2 by 2 sprite sheet of exactly FOUR separate game art cutouts. Generous clear magenta margins around each, no grid lines. Top left: scatter cluster of just four little smooth angular pebbles, slate and warm grey stones, no dirt. Top right: single elegant curving green elm leaf with slightly golden tip and petiole, drifting diagonally. Bottom left: single tiny glint of light, clean concave four point star longer vertically, ivory white center edged in luminous golden amber, no other stars, no outline. Bottom right: one glossy teardrop-shaped water drip with sky-blue painted shading, bright white highlight, deep turquoise edge. No halos or additional effects.
+```
+
+### `puffs.png`
+
+Soft keyed billboards in `sprites/` for smoke and dust.
+
+```text
+Hand-painted 2D video game art, stylized and slightly cartoonish like a modern indie adventure game. Soft painterly shading, clean readable shapes, gentle dark outlines on characters and props. Palette: muted earthy cave tones (umber, slate blue, moss) with bioluminescent teal/cyan and warm amber lantern light as accents. No text, no letters, no watermark, no UI, no frame or border.
+Side view. Isolated on a perfectly flat solid #FF00FF magenta background, no cast shadow, no ground, no gradient, nothing touching the image edges. Never use magenta or pink in the subject itself.
+Landscape 2:1 effects sprite sheet, exactly TWO different puffs, each centered in one half, clear magenta margins on every side, large empty gap between. LEFT one soft isolated cool pale blue-grey billowing puff of smoke. RIGHT one soft warm beige ochre little dust puff kicked up by a footstep, a few tiny dusty flecks around it. Compact rounded silhouettes. Softly painted feathered wispy edges fading to magenta background. Dimensional forms with subtle shadows within each cloud, no linework, no characters or other objects.
+```
+
+### `glyphs.png`
+
+Eight symbols for `decals/glyphs.png` in reading order.
+
+```text
+Hand-painted 2D video game art, stylized and slightly cartoonish like a modern indie adventure game. Soft painterly shading, clean readable shapes, gentle dark outlines on characters and props. Palette: muted earthy cave tones (umber, slate blue, moss) with bioluminescent teal/cyan and warm amber lantern light as accents. No text, no letters, no watermark, no UI, no frame or border.
+Front view. Isolated on a perfectly flat solid #FF00FF magenta background, no cast shadow, no ground, no gradient, nothing touching the image edges. Never use magenta or pink in the subject itself.
+Wide 2:1 landscape decal sheet. Exactly eight ancient lizard-culture pictographs in an evenly spaced invisible grid of FOUR columns and TWO rows. Generous clear gutters. Stout simple angular petroglyphs as if chisel cut, broad strokes of weathered pale golden sandstone with chipped bevels, deep umber recesses and tiny teal patina flecks. Only the glyphs with magenta in their gaps, NO tablets, tiles, plaques or surrounding surface. All equally bold and simple.
+Top row: radiant sun disk with eight rays, mountain peaks, river as three parallel wavy lines, stylized lizard seen from above with curled tail and four legs.
+Bottom row: single human stick figure, stepped temple with doorway, chunky arrow pointing straight up, almond shaped eye with pupil.
+```
+
+### `handprint.png`
+
+One three-fingered ochre print for `decals/handprint.png`.
+
+```text
+Hand-painted 2D video game art, stylized and slightly cartoonish like a modern indie adventure game. Soft painterly shading, clean readable shapes, gentle dark outlines on characters and props. Palette: muted earthy cave tones (umber, slate blue, moss) with bioluminescent teal/cyan and warm amber lantern light as accents. No text, no letters, no watermark, no UI, no frame or border.
+Front view. Isolated on a perfectly flat solid #FF00FF magenta background, no cast shadow, no ground, no gradient, nothing touching the image edges. Never use magenta or pink in the subject itself.
+Square texture decal, single primitive old ochre handprint of a three-digit lizard person, flat worn rusty red-orange mineral paint, broken dry pigment and grainy worn texture with some small gaps showing through. Short palm topped by exactly THREE widely splayed long rounded finger marks in a fan. Three digits TOTAL, no extra thumb. No fingernails, no claws, no actual hand, no rock behind it, no other marks. Print centered and fully in view.
+```
+
+### `forest_horizon.png`
+
+Selected for `sky/forest_horizon.png`. Generated with native transparency.
+
+```text
+Hand-painted 2D video game art, stylized and slightly cartoonish like a modern indie adventure game. Soft painterly shading, clean readable shapes, gentle dark outlines on characters and props. Palette: muted earthy cave tones (umber, slate blue, moss) with bioluminescent teal/cyan and warm amber lantern light as accents. No text, no letters, no watermark, no UI, no frame or border.
+Very wide landscape 3:1 panoramic distant background layer for the adventure game Hollow, transparent PNG. Pure transparent empty sky above a continuous land silhouette. Rolling pine forest hills in morning haze, rows of cool misty blue-green ridges receding into golden dawn, clustered silhouettes of small pine trees cresting the hills, teal and muted moss green, subtle warm amber highlights. No mountain peaks. Gentle asymmetrical rhythm of hills extending off both sides. Full bleed to left, right and bottom. Horizontal game panorama intended to repeat forever, match silhouette height and tone at both ends. Lower 20 percent plain dark and completely solid. Slightly desaturated and lower contrast than sprites. No floating islands, no framing trees, no sun, clouds, sky color, characters, birds, structures or water. Only terrain with completely transparent sky.
+```
+
+### `mountains_sunrise.png`
+
+Selected for `sky/mountains_sunrise.png`. Generated with native transparency.
+
+```text
+Hand-painted 2D video game art, stylized and slightly cartoonish like a modern indie adventure game. Soft painterly shading, clean readable shapes, gentle dark outlines on characters and props. Palette: muted earthy cave tones (umber, slate blue, moss) with bioluminescent teal/cyan and warm amber lantern light as accents. No text, no letters, no watermark, no UI, no frame or border.
+Very wide landscape 3:1 panoramic distant background layer for the adventure game Hollow, transparent PNG. Pure transparent empty sky above a continuous land silhouette. Layers of majestic distant mountains, warm peach and mauve sunrise light on jagged peaks, warm mist in valleys, successively closer layers of dusky slate blue and muted teal foothills, tiny scattered conifer forest silhouettes on foreground ridges. Gentle asymmetrical rhythm of hills extending off both sides. Full bleed to left, right and bottom. Horizontal game panorama intended to repeat forever, match silhouette height and tone at both ends. Lower 20 percent plain dark and completely solid. Slightly desaturated and lower contrast than sprites. No floating islands, no framing trees, no sun, clouds, sky color, characters, birds, structures or water. Only terrain with completely transparent sky.
 ```

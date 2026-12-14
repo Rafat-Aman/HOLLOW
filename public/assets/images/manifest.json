@@ -105,6 +105,25 @@
     "frameHeight": 128,
     "frames": 4
   },
+  "decals/glyphs.png": {
+    "frameWidth": 128,
+    "frameHeight": 128,
+    "frames": 8
+  },
+  "decals/handprint.png": {
+    "width": 512,
+    "height": 468
+  },
+  "faces/friend_faces.png": {
+    "width": 768,
+    "height": 768,
+    "cells": 9
+  },
+  "faces/lizard_faces.png": {
+    "width": 768,
+    "height": 768,
+    "cells": 9
+  },
   "props/barrel.png": {
     "width": 299,
     "height": 367
@@ -225,6 +244,54 @@
     "width": 266,
     "height": 508
   },
+  "sky/forest_horizon.png": {
+    "width": 2048,
+    "height": 512
+  },
+  "sky/mountains_sunrise.png": {
+    "width": 2048,
+    "height": 512
+  },
+  "sprites/drip.png": {
+    "width": 218,
+    "height": 364
+  },
+  "sprites/dust.png": {
+    "width": 507,
+    "height": 250
+  },
+  "sprites/fern.png": {
+    "width": 512,
+    "height": 396
+  },
+  "sprites/glow_flower.png": {
+    "width": 363,
+    "height": 512
+  },
+  "sprites/glow_grass.png": {
+    "width": 512,
+    "height": 431
+  },
+  "sprites/hanging_moss.png": {
+    "width": 477,
+    "height": 512
+  },
+  "sprites/leaf.png": {
+    "width": 455,
+    "height": 439
+  },
+  "sprites/pebbles.png": {
+    "width": 426,
+    "height": 307
+  },
+  "sprites/smoke.png": {
+    "width": 512,
+    "height": 461
+  },
+  "sprites/spark.png": {
+    "width": 268,
+    "height": 421
+  },
   "story/carving_four.jpg": {
     "width": 1536,
     "height": 1024
@@ -250,32 +317,140 @@
     "height": 1024
   },
   "tiles/ascent_rock.png": {
-    "width": 256,
-    "height": 256
+    "width": 512,
+    "height": 512
+  },
+  "tiles/ascent_rock_n.png": {
+    "width": 512,
+    "height": 512
+  },
+  "tiles/bark_root.png": {
+    "width": 512,
+    "height": 512
+  },
+  "tiles/bark_root_n.png": {
+    "width": 512,
+    "height": 512
+  },
+  "tiles/bronze.png": {
+    "width": 512,
+    "height": 512
+  },
+  "tiles/bronze_n.png": {
+    "width": 512,
+    "height": 512
+  },
+  "tiles/caustics.png": {
+    "width": 512,
+    "height": 512
+  },
+  "tiles/caustics_n.png": {
+    "width": 512,
+    "height": 512
+  },
+  "tiles/crystal.png": {
+    "width": 512,
+    "height": 512
+  },
+  "tiles/crystal_n.png": {
+    "width": 512,
+    "height": 512
+  },
+  "tiles/fabric.png": {
+    "width": 512,
+    "height": 512
+  },
+  "tiles/fabric_n.png": {
+    "width": 512,
+    "height": 512
   },
   "tiles/forest_floor.png": {
-    "width": 256,
-    "height": 256
+    "width": 512,
+    "height": 512
+  },
+  "tiles/forest_floor_n.png": {
+    "width": 512,
+    "height": 512
+  },
+  "tiles/moss.png": {
+    "width": 512,
+    "height": 512
+  },
+  "tiles/moss_n.png": {
+    "width": 512,
+    "height": 512
+  },
+  "tiles/mushroom_cap.png": {
+    "width": 512,
+    "height": 512
+  },
+  "tiles/mushroom_cap_n.png": {
+    "width": 512,
+    "height": 512
+  },
+  "tiles/mushroom_stem.png": {
+    "width": 512,
+    "height": 512
+  },
+  "tiles/mushroom_stem_n.png": {
+    "width": 512,
+    "height": 512
+  },
+  "tiles/plaster.png": {
+    "width": 512,
+    "height": 512
+  },
+  "tiles/plaster_n.png": {
+    "width": 512,
+    "height": 512
   },
   "tiles/rock_cave.png": {
-    "width": 256,
-    "height": 256
+    "width": 512,
+    "height": 512
+  },
+  "tiles/rock_cave_n.png": {
+    "width": 512,
+    "height": 512
   },
   "tiles/rock_crystal.png": {
-    "width": 256,
-    "height": 256
+    "width": 512,
+    "height": 512
+  },
+  "tiles/rock_crystal_n.png": {
+    "width": 512,
+    "height": 512
+  },
+  "tiles/sand_wet.png": {
+    "width": 512,
+    "height": 512
+  },
+  "tiles/sand_wet_n.png": {
+    "width": 512,
+    "height": 512
   },
   "tiles/temple_stone.png": {
-    "width": 256,
-    "height": 256
+    "width": 512,
+    "height": 512
+  },
+  "tiles/temple_stone_n.png": {
+    "width": 512,
+    "height": 512
   },
   "tiles/town_stone.png": {
-    "width": 256,
-    "height": 256
+    "width": 512,
+    "height": 512
+  },
+  "tiles/town_stone_n.png": {
+    "width": 512,
+    "height": 512
   },
   "tiles/wood.png": {
-    "width": 256,
-    "height": 256
+    "width": 512,
+    "height": 512
+  },
+  "tiles/wood_n.png": {
+    "width": 512,
+    "height": 512
   },
   "ui/app_icon.png": {
     "width": 1024,
@@ -285,5 +460,10 @@
     "frameWidth": 128,
     "frameHeight": 128,
     "frames": 8
+  },
+  "ui/icons3d.png": {
+    "frameWidth": 128,
+    "frameHeight": 128,
+    "frames": 16
   }
 }

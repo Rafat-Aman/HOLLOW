@@ -4,7 +4,8 @@ export function defaults() {
     unlocked: [1],
     collectibles: {} as Record<string, string[]>,
     photos: [] as string[],
-    settings: { music: .65, sfx: .8, controlSize: 1, haptics: true, nickname: 'Mira', serverURL: 'ws://localhost:8787' },
+    seenControls: false,
+    settings: { quality: 'Medium' as 'Low' | 'Medium' | 'High', sensitivity: 1, invertY: false, music: .65, sfx: .8, controlSize: 1, haptics: true, nickname: 'Mira', serverURL: 'ws://localhost:8787' },
   }
 }
 type Save = ReturnType<typeof defaults>
@@ -26,6 +27,7 @@ export function readSave(raw: string | null): Save {
     for (const [key, list] of Object.entries(parsed.collectibles ?? {})) {
       if (/^[1-9]\d*$/.test(key)) data.collectibles[key] = ids(list)
     }
+    data.seenControls = parsed.seenControls === true
     const s = parsed.settings
     if (s) {
       const target = data.settings
@@ -33,6 +35,9 @@ export function readSave(raw: string | null): Save {
         const control = k === 'controlSize'
         if (Number.isFinite(s[k])) target[k] = Math.max(control ? .7 : 0, Math.min(control ? 1.4 : 1, s[k]))
       }
+      if (['Low','Medium','High'].includes(s.quality)) target.quality = s.quality
+      if (Number.isFinite(s.sensitivity)) target.sensitivity = Math.max(.25, Math.min(3, s.sensitivity))
+      target.invertY = s.invertY === true
       if (typeof s.haptics === 'boolean') target.haptics = s.haptics
       if (typeof s.nickname === 'string' && s.nickname.trim()) target.nickname = s.nickname.trim().slice(0, 20)
       if (typeof s.serverURL === 'string') target.serverURL = s.serverURL.slice(0, 256)

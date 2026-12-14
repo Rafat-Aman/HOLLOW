@@ -1,28 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { parseMap } from '../src/game/map'
 import { defaults, readSave } from '../src/game/systems/Save'
 import { images, resolveAsset } from '../src/assets/manifest'
 import { ScriptRunner, WorldEvents, type ScriptContext, type WorldEvent } from '../src/game/systems/Script'
-import { ch1 } from '../src/chapters/ch1'
-
-describe('ASCII geometry', () => {
-  it('merges equal rectangles across rows without crossing holes and locates feet', () => {
-    const map = parseMap(['S..H','##.H','##.#','####'])
-    expect(map.anchors.S).toEqual({ x:.5,y:1 })
-    expect(map.blocks).toEqual([
-      {tile:'H',x:3,y:0,w:1,h:2},
-      {tile:'#',x:0,y:1,w:2,h:3},
-      {tile:'#',x:3,y:2,w:1,h:2},
-      {tile:'#',x:2,y:3,w:1,h:1},
-    ])
-  })
-  it('keeps thin platforms separate and rejects malformed layouts', () => {
-    expect(parseMap(['--~~!!','--~~!!']).blocks.map(r => r.tile)).toEqual(['-','~','!','-'])
-    expect(() => parseMap(['#','##'])).toThrow('rectangular')
-    expect(() => parseMap(['SS'])).toThrow('Duplicate')
-  })
-})
-
 describe('save recovery', () => {
   it.each([null, 'null', '{', '42', '{}'])('recovers %s', raw => {
     expect(readSave(raw)).toEqual(defaults())
@@ -76,48 +55,3 @@ describe('script dispatch', () => {
   })
 })
 
-describe('Chapter 1', () => {
-  it('has valid links, anchors, art references, exits, five stones and two shots', () => {
-    const ids = new Set<string>()
-    for (const area of ch1.areas) {
-      const {anchors,height,width} = parseMap(area.map)
-      expect(height).toBe(15)
-      expect(width%24).toBe(0)
-      expect(anchors.S).toBeDefined()
-      expect(area.entities.some(e => e.kind === 'exit')).toBe(true)
-      for (const entity of area.entities) {
-        expect(ids.has(entity.id)).toBe(false)
-        ids.add(entity.id)
-        if (typeof entity.at === 'string') expect(anchors[entity.at]).toBeDefined()
-        if (entity.image) expect(images.some(i => i.key === entity.image)).toBe(true)
-        if (entity.kind === 'exit' && entity.to) expect(ch1.areas.some(a => a.id === entity.to)).toBe(true)
-      }
-    }
-    const all = ch1.areas.flatMap(a => a.entities)
-    expect(all.filter(e => e.kind === 'photo')).toHaveLength(2)
-    expect(all.filter(e => e.kind === 'collectible')).toHaveLength(5)
-  })
-})
-
-it('seals the return route and moves the checkpoint before releasing the party', async () => {
-  const wall = ch1.areas.find(area => area.id === '1c')!
-  const collapse = wall.triggers.find(t => 'interact' in t && t.interact === 'wall')!
-  const calls: WorldEvent[] = []
-  const trace = new Proxy({} as ScriptContext, {
-    get: (_, type) => async (...args: unknown[]) => { calls.push({type,args} as WorldEvent) },
-  })
-  await collapse.run(trace)
-  expect(calls[0]).toEqual({type:'lock',args:[true]})
-  expect(calls[1].type).toBe('gather')
-  expect(calls.filter(e => e.type === 'shake').map(e => e.args[1])).toEqual([.003,.018])
-  expect(calls.find(e => e.type === 'panel')?.args[0]).toBe('collapse')
-  const changes = calls.filter(e => ['fade','spawn','remove','checkpoint','setObjective','setFlag'].includes(e.type))
-  expect(changes.map(e => e.type)).toEqual([
-    'fade','spawn','spawn','remove','checkpoint','fade','setObjective','setFlag',
-  ])
-  expect(changes[1].args[0]).toMatchObject({kind:'solid',rubble:true})
-  expect(changes[3].args[0]).toBe('floor')
-  expect(changes[6].args[0]).toBe('Find another way out')
-  expect(wall.entities.find(e => e.kind === 'exit')).toMatchObject({requires:changes[7].args[0]})
-  expect(calls.at(-1)).toEqual({type:'lock',args:[false]})
-})
