@@ -1,19 +1,19 @@
 #!/usr/bin/env bash
 # Carry on an unfinished task brief unattended once usage limits reset.
 #
-# Usage: scripts/continue_after_limits.sh <claude-reset HH:MM> <codex-reset HH:MM> <brief> <plan-row>
-#   e.g. scripts/continue_after_limits.sh 14:15 16:00 docs/tasks/R4-chapter2.md R4
+# Usage: scripts/continue_after_limits.sh <brief> <plan-row> <agent@HH:MM>...
+#   e.g. scripts/continue_after_limits.sh docs/tasks/R5-chapter3.md R5 codex@16:05 claude@19:15
 #
-# At the Claude reset time: if the brief's row in docs/PLAN.md is not marked Done and nobody has
-# touched src/ or docs/ for 20 minutes (so an interactive session is not still working), run
-# Claude Code headless to continue (it reviews, tests and commits per CLAUDE.md).
-# At the Codex reset time: if it is still not done and idle, run Codex to implement what is left,
-# then Claude again to review and commit.
+# At each time in turn: if the brief's row in docs/PLAN.md is not marked Done and nobody has
+# touched src/, docs/ or tests/ for 20 minutes (so an interactive session is not still working),
+# run that agent. `claude` continues headless (it reviews, tests and commits per CLAUDE.md);
+# `codex` implements what is left without committing, then Claude reviews and commits.
 # Stop it any time: touch .continue/stop   (or kill the PID in .continue/pid).
 set -uo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
-CLAUDE_AT="$1" CODEX_AT="$2" BRIEF="$3" ROW="$4"
+BRIEF="$1" ROW="$2"
+shift 2
 STATE="$ROOT/.continue"
 mkdir -p "$STATE"
 echo $$ > "$STATE/pid"
@@ -64,11 +64,14 @@ Do not commit (a reviewer will)." >> "$STATE/codex-$(date +%H%M).log" 2>&1
   log "Codex exited ($?)"
 }
 
-log "waiting for Claude reset at $CLAUDE_AT (brief $BRIEF, plan row $ROW)"
-wait_until "$CLAUDE_AT"
-if ! done_yet && wait_idle; then run_claude; fi
-done_yet && { log "done"; exit 0; }
-log "waiting for Codex reset at $CODEX_AT"
-wait_until "$CODEX_AT"
-if ! done_yet && wait_idle; then run_codex; run_claude; fi
-done_yet && log "done" || log "still not done; giving up (see logs in $STATE)"
+for step in "$@"; do
+  agent="${step%@*}" at="${step#*@}"
+  done_yet && break
+  log "waiting until $at to run $agent (brief $BRIEF, plan row $ROW)"
+  wait_until "$at"
+  done_yet && break
+  wait_idle || break
+  if [[ $agent == codex ]]; then run_codex; fi
+  run_claude
+done
+done_yet && log "done" || log "still not done; stopping (see logs in $STATE)"
