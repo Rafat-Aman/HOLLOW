@@ -5,6 +5,7 @@ import { Art, disposeScene, texture } from '../render/Art'
 import { Physics, scenery, Group, type Motion } from '../physics/World'
 import type { Script } from '../game/systems/Script'
 import { fbm, noise3 } from './noise'
+import { Guard, type Actor, type GuardOptions } from './Guard'
 
 export type Height = (x:number,z:number) => number
 export class Loose {
@@ -46,6 +47,8 @@ export type PathPoint = [x:number,z:number,y:number,w:number,h:number]
 export interface TubeOptions {
   /** Relative bumpiness of the walls (0.1 = walls wander by 10% of the width). */
   rough?:number, strata?:number, step?:number, arc?:number,
+  /** Cap on how far walls wander, in metres (huge caverns: keep bumps rock-sized). */
+  maxRough?:number,
   /** Close the far end with a rock wall. */
   cap?:boolean,
   /** Stalactites per metre of passage where the ceiling is higher than 6 m. */
@@ -128,6 +131,22 @@ export class Kit {
   readonly boosts:Boost[]=[]
   /** Things the area itself announces (a ride ended…): scripts can `waitFor` these like flags. */
   readonly signals=new Set<string>()
+  /** Scripts the area wants run (a guard spotted the leader…); `Game` runs and clears them. */
+  readonly alerts:Script[]=[]
+  readonly guards:Guard[]=[]
+  /** Set by `Game` while a script holds `lock`: guards stop watching. */
+  held=false
+  private alarm=0
+  /** What happens when a guard spots the leader. */
+  caught:Script=async c=>{
+    await c.lock(true)
+    await c.sfx('spotted')
+    await c.caption('!',800)
+    await c.bubble(0,'Hide!',900)
+    await c.respawn()
+    await c.lock(false)
+    await c.hint('Stay out of the lantern light. Crouch behind cover.',4500)
+  }
   readonly bouncy=new Set<number>()
   readonly named=new Map<string,Named>()
   readonly waves=new T.Group()
@@ -179,6 +198,10 @@ export class Kit {
   private place(v:T.Vector3) {return v.clone().add(this.o)}
 
   // ---- zones ----------------------------------------------------------------------------
+  /** Build the following meshes into the scene itself: visible from every zone (a town on the horizon). */
+  everywhere() {this.root=this.scene}
+  /** Add ready-made objects to the current zone (or the scene, after `everywhere`). */
+  add(...objects:T.Object3D[]) {this.root.add(...objects)}
   /** Build the following meshes into zone `id`. */
   zone(id:string) {
     let group=this.groups.get(id)
@@ -304,6 +327,19 @@ export class Kit {
     top.position.copy(at).add(new T.Vector3(0,-.05,-d/2))
     this.root.add(top)
   }
+  /** Many made boxes (crates, wall stones) in one draw call, each with an exact collider: [x, y, z, w, h, d, yaw?]. */
+  boxes(list:number[][],material:T.Material) {
+    const geo=new T.BoxGeometry(1,1,1)
+    const uv=geo.attributes.uv
+    for(let i=0;i<uv.count;i++) uv.setXY(i,uv.getX(i)*.6,uv.getY(i)*.6)
+    const matrices=list.map(([x,y,z,w,h,d,yaw=0])=>{
+      const q=new T.Quaternion().setFromAxisAngle(up,yaw)
+      const at=this.world(x,y,z)
+      this.physics.fixed(R.ColliderDesc.cuboid(w/2,h/2,d/2).setTranslation(at.x,at.y,at.z).setRotation(q))
+      return new T.Matrix4().compose(new T.Vector3(x,y,z),q,new T.Vector3(w,h,d))
+    })
+    return this.instances(geo,material,matrices)
+  }
   /** A rock column from the floor up to `height`, with a collider. */
   pillar(x:number,z:number,radius:number,height:number) {
     const at=this.world(x,this.heightAt(x,z)-.5,z)
@@ -329,7 +365,7 @@ export class Kit {
    * flaring wide and tall where the path says so (rooms). Each zone it passes gets its own piece.
    */
   tube(path:PathPoint[],o:TubeOptions={}) {
-    const {rough=.1,strata=.05,step=.9,arc=34,cap=false,drips=0,shade}=o
+    const {rough=.1,strata=.05,step=.9,arc=34,cap=false,drips=0,shade,maxRough=Infinity}=o
     const curve=new T.CatmullRomCurve3(path.map(([x,z,y])=>new T.Vector3(x,y,z)))
     const from=-.2*Math.PI,to=1.2*Math.PI
     type Ring={points:T.Vector3[],center:T.Vector3,distance:number,zone:string,h:number}
@@ -355,7 +391,8 @@ export class Kit {
           const cos=Math.cos(theta),sin=Math.sin(theta)
           q.copy(center).addScaledVector(side,cos*w).addScaledVector(up,sin*h)
           const band=q.y*.85+.7*noise3(q.x*.12,q.y*.12,q.z*.12)
-          const r=1+rough*fbm(q.x*.22,q.y*.22,q.z*.22)*1.6+strata*(band-Math.floor(band)-.5)*(1-Math.abs(sin)*.7)
+          const k=Math.min(1,maxRough/(rough*Math.max(w,h)))
+          const r=1+k*(rough*fbm(q.x*.22,q.y*.22,q.z*.22)*1.6+strata*(band-Math.floor(band)-.5)*(1-Math.abs(sin)*.7))
           q.copy(center).addScaledVector(side,cos*w*r).addScaledVector(up,sin*h*r)
           // Walls always meet the floor below its surface, even where the floor dips.
           if(sin<=0) q.y=Math.min(q.y,this.ground(q.x,q.z)-.4)
@@ -734,8 +771,65 @@ export class Kit {
       lamp.distance=g.distance
     })
   }
+  /** Called by `Game` every fixed tick before physics: guards, then the area's own `update`. */
+  step(time:number,party:readonly Actor[]) {
+    this.alarm=Math.max(0,this.alarm-1/60)
+    for(const g of this.guards) {
+      const alarm=g.update(1/60,this.held||this.alarm>0?undefined:party[0])
+      if(alarm && !this.alarm) {
+        this.alarm=4
+        for(const other of this.guards) other.meter=0
+        this.alerts.push(this.caught)
+      }
+    }
+    this.update(time,party)
+  }
   /** Per-tick hook (fixed 60 Hz, before physics): moving platforms and other machines. */
-  update(_time:number) {}
+  update(_time:number,_party:readonly Actor[]) {}
+  /** A patrolling guard (path in builder coordinates) who spots the leader: see `Guard`. */
+  guard(o:GuardOptions) {
+    const shifted={...o,path:o.path.map(([x,z])=>[x+this.o.x,z+this.o.z] as [number,number])}
+    const g=new Guard(this.root,this.physics,(x,z)=>this.ground(x,z),shifted)
+    this.guards.push(g)
+    return g
+  }
+  /**
+   * Many animated sprite-sheet characters in one draw call: camera-facing quads with a frame
+   * (column of a `cols`-wide sheet) and a horizontal flip per instance. `set` places one
+   * (world coordinates, feet at y); call it from `draw` to animate.
+   */
+  crowd(key:string,cols:number,width:number,height:number,count:number,sheet:[number,number]=[512,512]) {
+    const map=texture(key,()=>{},sheet[0],sheet[1])
+    const mat=new T.MeshBasicMaterial({map,alphaTest:.45,side:T.DoubleSide})
+    mat.onBeforeCompile=s=>{
+      s.vertexShader='attribute vec2 sheet;\n'+s.vertexShader
+        .replace('#include <uv_vertex>',`#include <uv_vertex>
+          vMapUv = vec2(((sheet.y > .5 ? 1. - uv.x : uv.x) + sheet.x) / ${cols}.0, uv.y);`)
+        .replace('#include <project_vertex>',`
+          vec4 mvPosition = modelViewMatrix * instanceMatrix[3];
+          mvPosition.xy += position.xy * instanceMatrix[0].x;
+          gl_Position = projectionMatrix * mvPosition;`)
+    }
+    mat.customProgramCacheKey=()=>'crowd'+cols
+    const geo=new T.PlaneGeometry(width,height).translate(0,height/2,0)
+    const frames=new T.InstancedBufferAttribute(new Float32Array(count*2),2)
+    frames.setUsage(T.DynamicDrawUsage)
+    geo.setAttribute('sheet',frames)
+    const mesh=new T.InstancedMesh(geo,mat,count)
+    mesh.instanceMatrix.setUsage(T.DynamicDrawUsage)
+    mesh.frustumCulled=false
+    this.root.add(mesh)
+    const m=new T.Matrix4()
+    return {
+      mesh,
+      set(i:number,x:number,y:number,z:number,frame=0,flip=false,scale=1) {
+        mesh.setMatrixAt(i,m.makeScale(scale,scale,scale).setPosition(x,y,z))
+        frames.setXY(i,frame,flip?1:0)
+        mesh.instanceMatrix.needsUpdate=true
+        frames.needsUpdate=true
+      },
+    }
+  }
   /**
    * Giant mushrooms: [x, z, top height (world y), cap radius, bouncy?]. Stems, caps and gills are
    * instanced (one draw call each); caps get convex colliders you can stand on; bouncy caps glow
@@ -771,8 +865,13 @@ export class Kit {
     this.instances(new T.CircleGeometry(.96,18).rotateX(Math.PI/2),this.art.toon(0x8a6f9c),local(gills))
   }
   /** Per-frame mood. Areas override for fog and sky effects. */
-  draw(alpha:number,t:number,_eye:T.Vector3,player:T.Vector3) {
+  draw(alpha:number,t:number,eye:T.Vector3,player:T.Vector3) {
     this.render(alpha,t)
+    if(this.guards.length) {
+      const right=new T.Vector3().subVectors(player,eye).setY(0).normalize()
+      right.set(-right.z,0,right.x)
+      for(const g of this.guards) g.draw(t,right)
+    }
     this.light(player)
     this.boing=Math.max(0,this.boing-1/60)
   }

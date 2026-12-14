@@ -44,7 +44,10 @@ zone, and make neighbouring pieces agree where they meet (a unit test like
 - Rides and machines: a kinematic body moved in `update(time)`, started by an `effect` that a
   script triggers with `remove(id)`; the area adds a `signals` entry when it is done and the
   script `waitFor`s it (see the Chapter 3 raft).
-- End a chapter with `gotoArea()` from the last volume.
+- Stealth: `guard()` patrols across a lane (not along the friends' path) with cover on both sides
+  (`wall(..., visible=false)` colliders under bushes, `boxes` of crates), so the player waits for
+  it to walk away, crouches and crosses. Put a checkpoint volume before every guard, out of sight.
+- End a chapter with `gotoArea()` from the last volume (or an `examine` spot).
 - Friends: 0 Mira, 1 Jonah, 2 Tess, 3 Kai. Keep lines short; the bubble shows for about
   1.2 s plus 55 ms per character.
 

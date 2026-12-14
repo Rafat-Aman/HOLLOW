@@ -8,13 +8,22 @@ decide to stay hidden. Mechanic: observation, then light stealth (guards with vi
 Chapter 5 starts in the drain this chapter ends at.
 
 ## Progress (update as you go; the unattended runner reads it)
-- [ ] 1. Engine: `Kit.update(time, party)` (party positions for area logic), `Kit.alerts` (scripts the area queues; `Game` runs them), `Kit.crowd(...)` instanced animated billboards (sprite-sheet frame and flip per instance), `Kit.guard(...)` patrol + vision cone + detection meter → caught script, unit tests for the detection rule
-- [ ] 2. `src/world/Town.ts`: reusable town backdrop builder (mushroom houses with glowing windows, lantern posts, market stalls, temple, light shaft, mine-cart line), used by Chapter 4 now and Chapter 5 later
-- [ ] 3. `src/chapters/ch4.ts`: height function, tube, zones, stages, mood; 4a the tunnel, the overlook reveal, the ridge path with spy spots
-- [ ] 4. 4b the terraces: descent, farm rows (cover), workers, the first guard (stealth intro), the mural
-- [ ] 5. 4c the yard: capture cutscene, two guards, the drain, chapter end
-- [ ] 6. Register chapter 4 (`chapters`, `areas` 4a/4b/4c, card `ch4_town`), tests (heights, seams)
-- [ ] 7. Verify headless (full playthrough incl. being caught once) and on the emulator (fps per zone), docs, commit with `scripts/commit_push.sh`, mark R6 done in `docs/PLAN.md`
+- [x] 1. Engine: `Kit.update(time, party)` (party positions for area logic), `Kit.alerts` (scripts the area queues; `Game` runs them), `Kit.crowd(...)` instanced animated billboards (sprite-sheet frame and flip per instance), `Kit.guard(...)` patrol + vision cone + detection meter → caught script, unit tests for the detection rule
+- [x] 2. `src/world/Town.ts`: reusable town backdrop builder (mushroom houses with glowing windows, lantern posts, market stalls, temple, light shaft, mine-cart line), used by Chapter 4 now and Chapter 5 later
+- [x] 3. `src/chapters/ch4.ts`: height function, tube, zones, stages, mood; 4a the tunnel, the overlook reveal, the ridge path with spy spots
+- [x] 4. 4b the terraces: descent, farm rows (cover), workers, the first guard (stealth intro), the mural
+- [x] 5. 4c the yard: capture cutscene, two guards, the drain, chapter end
+- [x] 6. Register chapter 4 (`chapters`, `areas` 4a/4b/4c, card `ch4_town`), tests (heights, seams)
+- [x] 7. Verify headless (full playthrough incl. being caught once) and on the emulator (fps per zone), docs, commit with `scripts/commit_push.sh`, mark R6 done in `docs/PLAN.md`
+
+## Result (2026-12-14)
+Implemented by Claude (Codex at its limit). Headless: 4a → 4c plays start to end: reveal, a spy
+spot, the ramp, the mural (panel, flag `mural`), being caught in the fields returns to the field
+checkpoint, crouch-crossing both guards unseen, the capture cutscene, the drain and the end card
+(Chapter 5 unlocked). Stages 4b/4c start correctly (4c replays the capture, it is the yard's intro).
+Emulator: 60 fps in every zone (78–162 draw calls, 66–120k triangles; 162 in the tunnel looking
+out over the whole cavern). Notes: every zone is `near` every other (one open cavern), the town is
+built into the scene root; walls/crates use `boxes`; tube roughness is capped with `maxRough`.
 
 ## World layout (world coordinates, walk toward −z)
 One huge cavern, tube centred on x = 0: the friends keep to its west side (x −44 … −16); the

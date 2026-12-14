@@ -5,6 +5,7 @@ import { rockGeometry } from '../src/world/Kit'
 import { chapter1Height } from '../src/chapters/ch1'
 import { chapter2Height } from '../src/chapters/ch2'
 import { chapter3Height } from '../src/chapters/ch3'
+import { chapter4Height } from '../src/chapters/ch4'
 
 describe('noise', () => {
   it('is deterministic and bounded', () => {
@@ -83,6 +84,29 @@ describe('Chapter 3 ground', () => {
     for (let x = -24; x <= 24; x += 2) expect(chapter3Height(x, -90)).toBeGreaterThan(-12.4)
     expect(chapter3Height(0, -110)).toBeLessThan(-15)
     expect(chapter3Height(0, -150)).toBeGreaterThan(-11.5)
+  })
+})
+
+describe('Chapter 4 ground', () => {
+  it('ramps down the west band at a walkable slope', () => {
+    for (const x of [-40, -30, -20]) {
+      let previous = chapter4Height(x, -22)
+      expect(Math.abs(previous)).toBeLessThan(.3)
+      for (let z = -22.5; z > -100; z -= .5) {
+        const h = chapter4Height(x, z)
+        expect(previous - h).toBeLessThan(.5 * 1.05)
+        previous = h
+      }
+      expect(chapter4Height(x, -80)).toBeCloseTo(-12, 0)
+    }
+  })
+  it('keeps the guards\' ground flat and the town seam smooth', () => {
+    for (let x = -42; x <= -18; x += 3) for (let z = -72; z >= -130; z -= 3) {
+      expect(Math.abs(chapter4Height(x, z) + 12)).toBeLessThan(.12)
+    }
+    for (let z = -30; z >= -180; z -= 1) {
+      expect(Math.abs(chapter4Height(-12, z) + 12)).toBeLessThan(.01)
+    }
   })
 })
 

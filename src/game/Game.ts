@@ -452,7 +452,9 @@ export class Game {
       this.timers.splice(n,1)
       t.done()
     }
-    this.area.update(this.time)
+    this.area.held=this.locked
+    this.area.step(this.time,this.party)
+    for(const script of this.area.alerts.splice(0)) this.react(script)
     this.area.physics.step()
   }
   private draw(alpha:number,dt:number) {

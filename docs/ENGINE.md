@@ -230,6 +230,10 @@ zone shows it and its neighbours, switches sound, and saves the furthest stage r
 | `prop(kind, x, z, y?)`, `debris(x, z, w, d, count)` | Grabbable props; falling rocks |
 | `bridge(x, z0, z1, y)`, `snap(joints, from, to)` | Jointed wobbly plank bridge (returns its joints); `snap` breaks some so planks fall |
 | `effect(id, fn)` | Run `fn` when a script calls `remove(id)`: breaking bridges, dropping things, starting a ride |
+| `boxes([[x, y, z, w, h, d, yaw?], …], material)` | Made boxes (crates, wall stones) in one draw call, each with an exact collider |
+| `guard({path, speed, range, angle, wait, look, yaw})` | A patrolling lizard guard (`src/world/Guard.ts`): walks `path` back and forth (one point: stands and sweeps its look), shows its cone of sight on the ground and a ?/! marker; spots the leader inside the cone (crouching: 55% range) with a clear line of sight from its eye to the chest (crops, crates and rock hide you); the meter fills in ~0.7 s, then the area's `caught` script runs (default: "Hide!", back to the checkpoint) |
+| `crowd(key, cols, width, height, count, sheet)` | Animated sprite-sheet characters in one draw call (camera-facing quads, frame and flip per instance); `set(i, x, y, z, frame, flip, scale)` from `draw` |
+| `everywhere()`, `add(...objects)` | Build into the scene itself (seen from every zone: a town on the horizon); add ready-made meshes to the current root |
 | `mushrooms([[x, z, top, radius, bouncy?], …])` | Giant mushrooms, instanced (stems, caps, glowing bouncy caps, gills: one draw call each); caps get walkable convex colliders, bouncy ones launch whoever lands on them. Overlapping caps 2 m apart in height make a staircase |
 | `floorDecal(key, x, z, w, h, yaw)` | A picture lying on the ground (footprints) |
 | `instances`, `boulder`, `stone`, `ball`, `plants`, `decal` | Instanced scenery, faceted boulders (one with a collider), ball colliders, plant billboards, wall pictures (frames of a sheet) |
@@ -241,7 +245,16 @@ first), `spawnYaw`, `checkpoint`, `killY` (fall below → fade and respawn), `en
 `bouncy` collider handles, `signals` (strings the area raises for scripts' `waitFor`, e.g. a ride
 ending). Call `finish()` at the end of the constructor.
 
-Machines: override `update(time)`; `Game` calls it every fixed tick just before the physics
+Towns: `src/world/Town.ts` builds a lizard town as scenery from a `Kit` (instanced mushroom
+houses with glowing windows, lanterns, a market, the temple and the light shaft from the passage
+home, mine carts, chimney smoke, a crowd of villagers, children and guards); call its `draw` from
+the area's `draw`. About twenty draw calls.
+
+Guards and alerts: `Game` calls `step(time, party)` every tick, which runs the guards (they stop
+watching while a script holds `lock`, via `held`) and then the area's `update`. Anything the area
+wants played (a guard's `caught`) goes in `alerts`, which `Game` runs and clears.
+
+Machines: override `update(time, party)`; `Game` calls it every fixed tick just before the physics
 step. A moving platform is a kinematic velocity-based body (`physics.create(RigidBodyDesc
 .kinematicVelocityBased(), …, scenery)`) whose velocity `update` sets; a friend standing on any
 kinematic body inherits its velocity, so riders stay put without input (`Chapter3` raft).
