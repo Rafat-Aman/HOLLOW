@@ -162,10 +162,16 @@ export class Character {
     const feet=p.y-MOVE.half
     let top:number|undefined
     if(speed>.6) {
-      const k=(MOVE.radius+.42)/speed
-      const from={x:p.x+dx*k,y:water.level+1.35,z:p.z+dz*k}
-      const hit=this.area.physics.ray(from,down,2.4,solid,this.body)
-      if(hit && (hit.normal as T.Vector3).y>=MOVE.slopeCos) top=from.y-hit.timeOfImpact
+      this.dir.set(dx,0,dz).normalize()
+      const from=this.probe.copy(p).addScaledVector(this.dir,MOVE.radius+.42)
+      from.y=water.level+1.35
+      let hit=this.area.physics.ray(from,down,2.4,solid,this.body)
+      // On a steep slope the near probe can still be on the face. Look just beyond it.
+      if(hit && hit.normal.y<MOVE.slopeCos && from.y-hit.timeOfImpact<=water.level+1) {
+        from.addScaledVector(this.dir,.38)
+        hit=this.area.physics.ray(from,down,2.4,solid,this.body)
+      }
+      if(hit && hit.normal.y>=MOVE.slopeCos) top=from.y-hit.timeOfImpact
     }
     if(top!==undefined && top>feet+MOVE.step && top<=water.level+1) {
       this.reach+=STEP
@@ -207,21 +213,26 @@ export class Character {
       return
     }
     const old=this.grounded,wasWet=this.swimming
+    this.probe.copy(p).y-=MOVE.half-.32
+    const hit=physics.cast(this.probe,down,foot,.123,solid,this.body)
+    const ground=hit && hit.normal1.y>=MOVE.slopeCos ? hit : undefined
+    // The cast's world-space contact stays on the bed as a swimmer bobs above it.
+    const bed=ground?.witness1.y??-Infinity
     this.swimming=false
     this.pool=undefined
     if(this.leap>0) {
       this.leap-=STEP
       if(this.leap<=0) collider.setFrictionCombineRule(R.CoefficientCombineRule.Average)
     } else for(const water of this.area.water) {
-      if(p.y<water.level+.31 && physics.world.intersectionPair(collider,water.collider)) {
+      // A swimmer needs slightly shallower water to stand than a walker needs to keep wading.
+      if(p.y<water.level+.31 && bed<water.level-(wasWet ? .5 : .55) &&
+        physics.world.intersectionPair(collider,water.collider)) {
         this.swimming=true
         this.pool=water
       }
     }
     if(this.swimming&&!wasWet) sound.sfxAt('splash',p)
-    this.probe.copy(p).y-=MOVE.half-.32
-    const ground=physics.cast(this.probe,down,foot,.123,solid,this.body)
-    this.grounded=!this.swimming && !!ground && ground.normal1.y>=MOVE.slopeCos && v.y<1.35
+    this.grounded=!this.swimming && !!ground && v.y<1.35
     if (this.grounded && !old) {
       const drop=this.peak-p.y
       this.landing=Math.max(0,drop-1.46)
