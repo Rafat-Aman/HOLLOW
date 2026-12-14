@@ -153,7 +153,7 @@ export class Chapter2 extends Kit {
       await c.bubble(3,'Okay. That is actually beautiful.')
     }})
     for(const [x,z,lean] of [[-5,-74,.15],[5,-75,-.2],[-1,-84,.1]]) this.torch(x,z,lean)
-    this.spot('examine','2b-torch',v(-5,this.heightAt(-5,-74)+.9,-74),{label:'Look at the torch',script:async c=>{
+    this.spot('examine','2b-torch-look',v(-5,this.heightAt(-5,-74)+.9,-74),{label:'Look at the torch',script:async c=>{
       await c.bubble(0,'These torches are still warm.')
       await c.bubble(1,'Warm like "a while ago", or warm like "just now"?')
       await c.setObjective('Follow the torches')
@@ -240,7 +240,7 @@ export class Chapter2 extends Kit {
     const chisel=new T.Mesh(new T.CylinderGeometry(.025,.015,.3,5).rotateZ(Math.PI/2),this.art.toon(0xc58a4a,'bronze'))
     chisel.position.set(at.x-.1,at.y+.05,at.z+.5)
     this.root.add(pick,chisel)
-    this.spot('examine','2c-tools',v(at.x,at.y+.7,at.z+.2),{label:'Look at the tools',script:async c=>{
+    this.spot('examine','2c-tools-look',v(at.x,at.y+.7,at.z+.2),{label:'Look at the tools',script:async c=>{
       await c.bubble(1,'Someone was cutting crystals here.')
       await c.bubble(2,'The chips are still sharp. This was today.')
       await c.bubble(3,'So… where are they?')

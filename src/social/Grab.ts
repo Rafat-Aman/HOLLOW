@@ -33,7 +33,7 @@ export function take(c:Character,target:Character|Loose,boost=false) {
   const body=target.motion.body
   c.held=target
   if(friend) {
-    c.lifting=boost || (!target.hanging && (target.input.crouch || Math.hypot(target.v.x,target.v.z)<.58))
+    c.lifting=boost || (!target.hanging && (target.crouching || Math.hypot(target.v.x,target.v.z)<.58))
     target.heldBy=c
     target.anim.react('laugh',1.25)
     sound.giggle(target.p)

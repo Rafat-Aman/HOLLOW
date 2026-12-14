@@ -18,11 +18,11 @@ an outdoor sunrise, a photo that ends the chapter.
 
 ## Progress (update as you go; the unattended runner reads it)
 - [x] 1. Engine: steam vents, crumbling pieces, a respawn hook, per-friend headlamp power, the breeze, a reusable waterfall, the end card after Chapter 7, unit tests, ENGINE.md
-- [ ] 2. `src/chapters/ch7.ts`: height function, shells, zones, stages, mood; 7a the chimney and the collapse
-- [ ] 3. 7b the river and the waterfall; 7c the geothermal chambers and the breeze
-- [ ] 4. 7d the breeze passage, the crack and the mountainside at sunrise, the ending
-- [ ] 5. Register chapter 7 (`chapters`, `areas` 7a/7b/7c/7d, card `ch7_shaft`), tests (heights, vents, crumbles)
-- [ ] 6. Verify headless (full playthrough, the collapse failed once, a fall into the river, a vent knock-off, stages 7b–7d) and on the emulator (fps per zone), docs, commit with `scripts/commit_push.sh`, mark R9 done in `docs/PLAN.md`
+- [x] 2. `src/chapters/ch7.ts`: height function, shells, zones, stages, mood; 7a the chimney and the collapse
+- [x] 3. 7b the river and the waterfall; 7c the geothermal chambers and the breeze
+- [x] 4. 7d the breeze passage, the crack and the mountainside at sunrise, the ending
+- [x] 5. Register chapter 7 (`chapters`, `areas` 7a/7b/7c/7d, card `ch7_geothermal`), tests (heights, vents, crumbles)
+- [x] 6. Verify headless (full playthrough, the collapse failed once, a fall into the river, a vent knock-off, stages 7b–7d) and on the emulator (fps per zone), docs, commit with `scripts/commit_push.sh`, mark R9 done in `docs/PLAN.md`
 
 ## Engine (item 1)
 - **Steam vents.** `vent(id, x, z, {y, period = 4.5, blast = 1.2, warn = .8, phase = 0, power = 13, radius = .9, dir})`:
@@ -179,3 +179,26 @@ off, vents carry you up), the breeze, the forks, the squeeze, the sunrise, the p
 card (with the epilogue line); stages 7b–7d start correctly; typecheck, tests and build pass;
 ≥ 50 fps per zone on the emulator (≤ 150 draw calls, including outside); docs updated; committed
 and pushed.
+
+## As built (differences from the plan above)
+- Zones are five: `chimney`, `river`, `vents`, `passage` and `outside` (the brief's `surface` split
+  in two so the sky, the forest below and the dawn light only switch on outside). The chapter card
+  is `ch7_geothermal`.
+- Heights and stage starts moved a little: the river channel runs x 1.8 … 8.6 with a beach at
+  z −41 … −50 (slopes under 25°), the upper basin x −0.4 … 9.2, the passage rises 50 → 56 over
+  z −146 … −180. Stages: `7a` (0, 0, 2), `7b` (0, 32, −37), `7c` (−4, 38, −105), `7d` (8.4, 50, −151).
+- The collapse front runs on a rubber band rather than a fixed speed: 3.2 m/s when more than 6 m
+  below the leader's feet, 0.95 m/s within 6 m, 0.5 m/s within 2 m, and never above the leader's
+  feet + 0.2. A steady runner pulls away, a friend who stops on a plank falls, and a landing is
+  always safe (the flight above it still stands), so the climb can't soft-lock.
+- Every landing is a checkpoint (once the chimney is reached), so a fall costs one flight.
+- The shelf's side vents puff in a wave rolling east (left, middle, right, half a second apart,
+  1 s blasts) and then rest for 2 s of the 4 s cycle: follow right behind the wave, or wait in
+  the 1.2 m gaps between them.
+- V3 stands on its own platform east of the shelf, and the exit is a block at 50 above it.
+- The waterfall climb: the boost lands you on the ledge (35.6), then two blocks (36.4 and 37.2)
+  and the rim (38), each a 0.8 m hop. The checkpoint volume there is `7b-climb` (the rock behind
+  the falls keeps `7b-falls`).
+- Letting go of crouch under the squeeze keeps you crawling until there is headroom (engine).
+- Outside, the far forest is a dark canopy band under the two panoramas, and the floor under the
+  real pines has the same colour, so there is no seam where the 3D forest ends.

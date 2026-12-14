@@ -31,7 +31,7 @@ export class Animator {
     const swim=c.swimming
     const fall=!c.grounded && c.v.y < -5 && !swim
     const carry=c.heldBy?.lifting
-    const sneak=c.input.crouch
+    const sneak=c.crouching
     const emote=c.emote
     const seated=emote==='sit'
     const dance=emote==='dance'

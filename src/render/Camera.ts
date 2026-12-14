@@ -76,7 +76,7 @@ export class Camera {
         this.yaw+=side*CAMERA.turn*dt
       }
       const sin=Math.sin(this.yaw),cos=Math.cos(this.yaw)
-      const crouch=c.input.crouch
+      const crouch=c.crouching
       this.goal.copy(c.doll?c.rig.parts[0].position:c.rig.root.position)
       this.goal.y+=crouch?.29:.48
       if(!this.started) this.pivot.copy(this.goal)

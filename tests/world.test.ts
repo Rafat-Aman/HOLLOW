@@ -8,6 +8,7 @@ import { chapter3Height } from '../src/chapters/ch3'
 import { chapter4Height } from '../src/chapters/ch4'
 import { chapter5Height } from '../src/chapters/ch5'
 import { chapter6Height } from '../src/chapters/ch6'
+import { BASIN, chapter7Height, EXIT, LEDGE, RIM, RIVER, TOP } from '../src/chapters/ch7'
 
 describe('noise', () => {
   it('is deterministic and bounded', () => {
@@ -172,5 +173,32 @@ describe('Chapter 6 ground', () => {
   it('recesses the ground by half a metre beneath the round lift', () => {
     for (const [x, z] of [[0, -98], [3.2, -98], [0, -101.2]]) expect(chapter6Height(x, z)).toBe(-8.5)
     for (const [x, z] of [[0, -94.5], [-3.5, -98], [3, -95]]) expect(chapter6Height(x, z)).toBe(-8)
+  })
+})
+
+describe('Chapter 7 ground', () => {
+  it('has the chimney floor, the river banks, the basin rim and the passage at their levels', () => {
+    for (let x = -6; x <= 6; x += 1) expect(chapter7Height(x, -20)).toBe(0)
+    for (const x of [-10, -2, 12, 16]) expect(chapter7Height(x, -60)).toBe(TOP)
+    for (const x of [-10, 12, 15]) expect(chapter7Height(x, -94)).toBe(RIM)
+    expect(chapter7Height(0, -146.5)).toBeCloseTo(EXIT, 1)
+    expect(chapter7Height(0, -182)).toBe(LEDGE)
+    expect(chapter7Height(0, -200)).toBeCloseTo(LEDGE, 0)
+  })
+  it('keeps both water beds under their surfaces with a beach out of each', () => {
+    for (const z of [-50, -65, -80]) expect(chapter7Height(5, z)).toBeLessThan(RIVER - 1)
+    for (const z of [-91, -96]) expect(chapter7Height(4, z)).toBeLessThan(BASIN - .5)
+    // The river beach and the basin's west bank rise gently enough to walk out of the water.
+    for (const [x, z, k] of [[0, -45, .45], [-2, -94, .45]] as const) {
+      const slope = Math.abs(chapter7Height(x + .1, z) - chapter7Height(x - .1, z)) / .2
+      expect(slope).toBeLessThan(k)
+    }
+  })
+  it('rises gently through the passage and keeps the squeeze floor flat', () => {
+    for (let z = -147; z > -190; z -= .5) {
+      const slope = Math.abs(chapter7Height(0, z - .1) - chapter7Height(0, z + .1)) / .2
+      expect(slope).toBeLessThan(.3)
+    }
+    for (let z = -180; z >= -188; z -= .5) expect(chapter7Height(0, z)).toBe(LEDGE)
   })
 })

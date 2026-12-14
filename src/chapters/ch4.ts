@@ -164,7 +164,7 @@ export class Chapter4 extends Kit {
     mural.rotation.y=Math.PI/2
     this.add(mural)
     this.glow(-41,-9,-68,0xffc98a,5,12)
-    this.spot('examine','4b-mural',v(-42,-11,-68),{label:'Look at the carving',radius:2.6,script:async c=>{
+    this.spot('examine','4b-mural-look',v(-42,-11,-68),{label:'Look at the carving',radius:2.6,script:async c=>{
       await c.lock(true)
       await c.panel('mural',6000)
       await c.bubble(2,'It\'s a map. That\'s the town… and that\'s the SURFACE.')
@@ -274,7 +274,7 @@ export class Chapter4 extends Kit {
       await c.setObjective('Find a way in. Stay hidden.')
       await c.hint('Keep to the wall. The guards\' light shows where they look.',5000)
     })
-    this.spot('examine','4c-drain',v(-43.2,this.heightAt(-43.2,-132)+1,-132),{label:'Look at the grate',radius:2.2,script:async c=>{
+    this.spot('examine','4c-drain-look',v(-43.2,this.heightAt(-43.2,-132)+1,-132),{label:'Look at the grate',radius:2.2,script:async c=>{
       await c.lock(true)
       await c.bubble(0,'An old drain. It goes under the town.')
       await c.bubble(3,'It smells like… everything.')

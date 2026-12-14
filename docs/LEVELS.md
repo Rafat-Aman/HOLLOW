@@ -23,6 +23,8 @@ zone, and make neighbouring pieces agree where they meet (a unit test like
 4. Rock: `tube(path)` for every cave passage and room (one call for the whole chain; it splits
    per zone), `crag` for cliffs and lumps, `pillar` for columns, `wall` where gameplay needs
    exact boxes (crawl gaps), `ledge` for climbable shelves. Avoid plain boxes for natural rock.
+   Hops a player makes without help stay at or under 0.8 m: a tap of jump is cut short, and only
+   a held jump reaches the full 1.34 m. Higher steps want a ledge, a boost or a vent.
 5. For each zone: `zone(id)`, then `at(origin)` and build its features in local coordinates:
    pools and currents, ledges and boost rings, props, bridges, deterrents, boulders, crystals
    with `glow()`, plants, decals. Reset with `at(0, 0, 0)` before `tube`.
@@ -70,6 +72,9 @@ zone, and make neighbouring pieces agree where they meet (a unit test like
 
 ## 4. Pretty rocks and photos
 Each chapter hides `rocks` collectibles (ids unique within the chapter, e.g. `2b-ledge`).
+Spots, volumes and deterrents share one id space: `deactivate(id)` switches off all of them,
+so a rock named like a look spot or a checkpoint vanishes when the other is used. Give look
+spots their own id (`2b-torch-look`); a test in `tests/engine.test.ts` checks every chapter.
 Put at least one where a friend throw or boost is needed and one behind a small detour.
 Give each zone at most one photo spot with a caption-worthy view.
 

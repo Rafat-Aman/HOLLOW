@@ -626,6 +626,25 @@ describe('Chapter 7 engine',()=>{
     expect(kit.physics.ray(new T.Vector3(.5,3,.5),down,2,Group.world)?.timeOfImpact).toBeCloseTo(.94,2)
   })
 
+  it('keeps a friend crouched under a low ceiling until there is room to stand',()=>{
+    kit.wall(0,-.5,0,12,1,12)
+    kit.wall(0,1.66,0,3,1.2,2)
+    kit.finish()
+    const friend=new Character(0,kit,new Intent(),new T.Vector3(0,MOVE.half+.02,0))
+    const tick=run([friend])
+    friend.input.crouch=true
+    tick(30)
+    expect(friend.crouching).toBe(true)
+    friend.input.crouch=false
+    tick(30)
+    expect(friend.crouching).toBe(true)
+    expect(friend.p.y).toBeLessThan(MOVE.half+.05)
+    friend.input.z=1
+    tick(150)
+    expect(friend.p.z).toBeGreaterThan(1.6)
+    expect(friend.crouching).toBe(false)
+  })
+
   it('tilts a crumble so positive pitch raises its +z end',()=>{
     kit.crumble(0,0,0,1,.1,4,{pitch:.3})
     kit.finish()
@@ -672,7 +691,7 @@ describe('Chapter 7 engine',()=>{
   })
 
   it('keeps a full headlamp steady and blinks a weak one now and then',()=>{
-    for(let i=0;i<600;i++) expect(headlamp(1,0,i/60,2)).toBe(1)
+    for(let i=0;i<600;i++) expect(headlamp(1,i%2,i/60,2)).toBe(1)
     expect(headlamp(0,1,3,1)).toBe(0)
     let off=0
     for(let i=0;i<1200;i++) if(headlamp(.5,.4,i/60,1)===0) off++
@@ -719,4 +738,21 @@ describe('Chapter 7 engine',()=>{
     kit.scene.traverse(o=>{if((o as T.Light).isLight) lights++})
     expect(lights).toBe(0)
   })
+})
+
+describe('Chapter worlds',()=>{
+  beforeAll(async()=>{await R.init()})
+
+  // deactivate(id) switches off every spot, volume and deterrent with that id: a rock that shares
+  // an id with a look spot or a checkpoint vanishes when the other is used.
+  it('gives every spot, volume and deterrent its own id',async()=>{
+    const {areas}=await import('../src/chapters')
+    for(const stage of ['1a','2a','3a','4a','5a','6a','7a']) {
+      const area=areas[stage]()
+      const ids=[...area.spots,...area.volumes,...area.deterrents].map(i=>i.id)
+      const twice=ids.filter((id,i)=>ids.indexOf(id)!==i)
+      expect(twice,stage).toEqual([])
+      area.dispose()
+    }
+  },60000)
 })

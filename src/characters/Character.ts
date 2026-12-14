@@ -12,6 +12,9 @@ import { angleDelta, type Emote } from '../social/Emotes'
 import { sound, impact } from '../game/systems/Audio'
 
 const foot=new R.Ball(.273)
+// The top of a crouched capsule, swept up to where a standing one would reach.
+const head=new R.Ball(.28)
+const skyward={x:0,y:1,z:0}
 const along=new T.Vector3()
 /** Make sure velocity carries at least `flow` along its direction (currents, deterrents). */
 function push(v:T.Vector3,flow:T.Vector3) {
@@ -26,15 +29,14 @@ function push(v:T.Vector3,flow:T.Vector3) {
 const zero=new T.Vector3()
 /**
  * A headlamp's brightness this frame (0 … 1): its battery `power`, blinking off for a moment now
- * and then when it is weak or the area makes lamps `flicker`. Full power without flicker is a steady 1.
+ * and then when it is weak (more often when the area makes lamps `flicker`). Full power is a steady 1.
  */
 export function headlamp(power:number,flicker:number,t:number,id:number) {
   if(power<=0) return 0
-  const full=Math.min(1,power)
-  const chance=Math.min(.6,(1-full)*.18+Math.max(0,flicker)*.3)
-  if(chance<=0) return full
+  if(power>=1) return 1
+  const chance=Math.min(.6,(1-power)*.18+Math.max(0,flicker)*.3)
   const roll=Math.sin((Math.floor(t*7)+id*131)*12.9898)*43758.5453
-  return roll-Math.floor(roll)<chance?0:full*(.9+.1*Math.sin(t*23+id*2))
+  return roll-Math.floor(roll)<chance?0:power*(.9+.1*Math.sin(t*23+id*2))
 }
 export class Character {
   readonly motion:Motion
@@ -48,6 +50,8 @@ export class Character {
   private lastSpeed=0
   private footsteps=0
   private crouched=false
+  /** Crouched right now: crouch is held, or the ceiling is still too low to stand up. */
+  get crouching() { return this.crouched }
   yaw=Math.PI
   turn=0
   acceleration=0
@@ -138,6 +142,11 @@ export class Character {
       this.body.setTranslation(p,true)
     }
   }
+  /** Room to stand up here: letting go of crouch under a low ceiling keeps you crawling until clear. */
+  private headroom() {
+    const {p}=this
+    return !this.area.physics.cast({x:p.x,y:p.y+.108,z:p.z},skyward,head,.18,solid,this.body)
+  }
   tick(t:number) {
     const {physics}=this.area
     const {input,v,p,anim}=this
@@ -151,8 +160,9 @@ export class Character {
     }
     if(this.emoteTime<=0 || input.pressed || Math.hypot(input.x,input.z)>.1) this.emote=undefined
     const collider=this.body.collider(0)
-    if(this.crouched!==input.crouch) {
-      this.crouched=input.crouch
+    const crouch=input.crouch || (this.crouched && !this.headroom())
+    if(this.crouched!==crouch) {
+      this.crouched=crouch
       const delta=this.crouched?.081:0
       collider.setHalfHeight(MOVE.half-MOVE.radius-delta)
       collider.setTranslationWrtParent({x:0,y:-delta,z:0})
@@ -202,7 +212,7 @@ export class Character {
     }
     if(this.grounded||this.swimming) this.peak=p.y
     else this.peak=Math.max(this.peak,p.y)
-    const speed=this.swimming?MOVE.swim:input.crouch||input.slow?MOVE.sneak:MOVE.run
+    const speed=this.swimming?MOVE.swim:this.crouched||input.slow?MOVE.sneak:MOVE.run
     const dx=input.x*speed,dz=input.z*speed
     this.turn=0
     if(dx*dx+dz*dz>.01) {

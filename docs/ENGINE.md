@@ -115,7 +115,10 @@ A dynamic Rapier capsule with locked rotations (radius `MOVE.radius` 0.3, half h
 | `bounce` | 12.8 m/s | Mushroom bounce speed |
 
 Ground is found with a ball shape cast under the capsule. Water sensors make a friend
-swim (bobbing at the surface; nobody drowns). Crouching shrinks the capsule.
+swim (bobbing at the surface; nobody drowns). Crouching shrinks the capsule (a 1.06 m ceiling
+fits). Letting go of crouch under a lower ceiling keeps the friend crawling until a sweep above
+their head is clear, then they stand: `Character.crouching` is that state, and speed, pose,
+camera distance and lifting follow it, not the raw input.
 Landing squashes the rig, plays a sound and, for the local player, a haptic tick.
 
 ### Animator
@@ -315,7 +318,7 @@ centred at (x, y, z); positive `pitch` raises its +z end (ramps, stair flights).
 shakes it for `delay` seconds, then removes its collider (`sfx('crumble')`) and tumbles it out of
 sight over `CRUMBLE_FALL` (1.6 s). With `step`, the first friend standing on it starts that same
 shake for `step` seconds. `restore()` puts it back solid; `restoreCrumbles()` restores every
-piece and `crumbles` lists them. `fallen` is true from the first shake. The pure
+piece and `crumbles` lists them; `remove()` takes one away at once, silently. `fallen` is true from the first shake. The pure
 `crumbleTick(clock, dt, touched, step)` drives a piece (`'solid' → 'shaking' → 'falling' →
 'gone'`). Build pieces before `finish`: each material in each zone becomes one instanced mesh.
 

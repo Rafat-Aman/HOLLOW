@@ -107,6 +107,8 @@ export interface Crumble {
   fall(delay?:number):void
   /** Put it back, solid, exactly where it was built. */
   restore():void
+  /** Gone at once: no shake, no tumble, no sound (a stairway that collapsed before this stage). */
+  remove():void
   /** It has started to give way (shaking, falling or gone). */
   readonly fallen:boolean
 }
@@ -1020,6 +1022,12 @@ export class Kit {
         clock.stage='solid'
         clock.timer=0
         collider.setEnabled(true)
+        slot.moved=true
+      },
+      remove() {
+        clock.stage='gone'
+        clock.timer=0
+        collider.setEnabled(false)
         slot.moved=true
       },
       get fallen() {return clock.stage!=='solid'},
