@@ -1,0 +1,149 @@
+{
+  "bg/ch1_cave.jpg": {
+    "width": 1536,
+    "height": 1024
+  },
+  "bg/ch1_entrance.jpg": {
+    "width": 1536,
+    "height": 1024
+  },
+  "bg/ch2_cavern.jpg": {
+    "width": 1536,
+    "height": 1024
+  },
+  "bg/ch2_crystals.jpg": {
+    "width": 1536,
+    "height": 1024
+  },
+  "bg/ch3_forest.jpg": {
+    "width": 1536,
+    "height": 1024
+  },
+  "bg/ch3_lake.jpg": {
+    "width": 1536,
+    "height": 1024
+  },
+  "bg/title.jpg": {
+    "width": 1536,
+    "height": 1024
+  },
+  "chars/friend_blue.png": {
+    "frameWidth": 128,
+    "frameHeight": 160,
+    "frames": 8
+  },
+  "chars/friend_green.png": {
+    "frameWidth": 128,
+    "frameHeight": 160,
+    "frames": 8
+  },
+  "chars/friend_red.png": {
+    "frameWidth": 128,
+    "frameHeight": 160,
+    "frames": 8
+  },
+  "chars/friend_yellow.png": {
+    "frameWidth": 128,
+    "frameHeight": 160,
+    "frames": 8
+  },
+  "chars/glowmoth.png": {
+    "frameWidth": 64,
+    "frameHeight": 64,
+    "frames": 2
+  },
+  "chars/grazer.png": {
+    "frameWidth": 192,
+    "frameHeight": 144,
+    "frames": 3
+  },
+  "props/bridge_plank.png": {
+    "width": 512,
+    "height": 162
+  },
+  "props/carved_wall.png": {
+    "width": 400,
+    "height": 369
+  },
+  "props/crystal_cluster.png": {
+    "width": 398,
+    "height": 407
+  },
+  "props/footprints.png": {
+    "width": 446,
+    "height": 383
+  },
+  "props/glow_plant.png": {
+    "width": 353,
+    "height": 434
+  },
+  "props/monument.png": {
+    "width": 276,
+    "height": 512
+  },
+  "props/mushroom_giant_a.png": {
+    "width": 334,
+    "height": 512
+  },
+  "props/mushroom_giant_b.png": {
+    "width": 352,
+    "height": 512
+  },
+  "props/raft.png": {
+    "width": 512,
+    "height": 156
+  },
+  "props/rock_a.png": {
+    "width": 96,
+    "height": 89
+  },
+  "props/rock_b.png": {
+    "width": 96,
+    "height": 70
+  },
+  "props/rock_c.png": {
+    "width": 96,
+    "height": 81
+  },
+  "props/stalactite.png": {
+    "width": 353,
+    "height": 512
+  },
+  "props/tools.png": {
+    "width": 418,
+    "height": 415
+  },
+  "props/torch_out.png": {
+    "width": 266,
+    "height": 508
+  },
+  "story/collapse.jpg": {
+    "width": 1536,
+    "height": 1024
+  },
+  "tiles/forest_floor.png": {
+    "width": 256,
+    "height": 256
+  },
+  "tiles/rock_cave.png": {
+    "width": 256,
+    "height": 256
+  },
+  "tiles/rock_crystal.png": {
+    "width": 256,
+    "height": 256
+  },
+  "tiles/wood.png": {
+    "width": 256,
+    "height": 256
+  },
+  "ui/app_icon.png": {
+    "width": 1024,
+    "height": 1024
+  },
+  "ui/icons.png": {
+    "frameWidth": 128,
+    "frameHeight": 128,
+    "frames": 8
+  }
+}

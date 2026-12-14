@@ -1,0 +1,170 @@
+[
+ {
+  "file": "music/title.ogg",
+  "title": "Sirens in Darkness",
+  "author": "cynicmusic (The Cynic Project)",
+  "license": "CC0",
+  "url": "https://opengameart.org/content/sirens-in-darkness"
+ },
+ {
+  "file": "music/explore.ogg",
+  "title": "Exploration Theme",
+  "author": "CleytonKauffman",
+  "license": "CC0",
+  "url": "https://opengameart.org/content/exploration-theme"
+ },
+ {
+  "file": "music/descent.ogg",
+  "title": "Dark Cavern Ambient (loop 2)",
+  "author": "Paul Wortmann",
+  "license": "CC0",
+  "url": "https://opengameart.org/content/dark-cavern-ambient"
+ },
+ {
+  "file": "music/wonder.ogg",
+  "title": "Beautiful Forest [Orchestra]",
+  "author": "nene",
+  "license": "CC0",
+  "url": "https://opengameart.org/content/beautiful-forest-orchestra"
+ },
+ {
+  "file": "music/town.ogg",
+  "title": "Infiltration",
+  "author": "Adiutorium",
+  "license": "CC0",
+  "url": "https://opengameart.org/content/infiltration"
+ },
+ {
+  "file": "music/temple.ogg",
+  "title": "Hidden Temple",
+  "author": "Eldritch Grim",
+  "license": "CC0",
+  "url": "https://opengameart.org/content/hidden-temple"
+ },
+ {
+  "file": "music/chase.ogg",
+  "title": "Determined Pursuit (epic orchestra loop)",
+  "author": "Emma_MA",
+  "license": "CC0",
+  "url": "https://opengameart.org/content/determined-pursuit-epic-orchestra-loop"
+ },
+ {
+  "file": "music/ascent.ogg",
+  "title": "Determined to Fly",
+  "author": "OwlishMedia",
+  "license": "CC0",
+  "url": "https://opengameart.org/content/determined-to-fly"
+ },
+ {
+  "file": "music/ending.ogg",
+  "title": "Sunrise over Clear Skies",
+  "author": "Sudocolon",
+  "license": "CC0",
+  "url": "https://opengameart.org/content/sunrise"
+ },
+ {
+  "file": "sfx/step.ogg, jump.ogg, land.ogg, lever.ogg",
+  "title": "50 RPG Sound Effects",
+  "author": "Kenney (kenney.nl)",
+  "license": "CC0",
+  "url": "https://opengameart.org/content/50-rpg-sound-effects"
+ },
+ {
+  "file": "sfx/pickup.ogg, alert.ogg, pebble.ogg, ui_click.ogg, ui_back.ogg",
+  "title": "Interface Sounds",
+  "author": "Kenney (kenney.nl)",
+  "license": "CC0",
+  "url": "https://opengameart.org/content/interface-sounds"
+ },
+ {
+  "file": "sfx/collapse.ogg, splash.ogg, plate.ogg, spotted.ogg, crumble.ogg",
+  "title": "100 CC0 SFX",
+  "author": "rubberduck",
+  "license": "CC0",
+  "url": "https://opengameart.org/content/100-cc0-sfx"
+ },
+ {
+  "file": "sfx/throw.ogg",
+  "title": "RPG Sound Pack",
+  "author": "artisticdude",
+  "license": "CC0",
+  "url": "https://opengameart.org/content/rpg-sound-pack"
+ },
+ {
+  "file": "sfx/shutter.ogg",
+  "title": "Camera",
+  "author": "themightyglider",
+  "license": "CC0",
+  "url": "https://opengameart.org/content/camera"
+ },
+ {
+  "file": "sfx/rumble.ogg, collapse.ogg, stone_slide.ogg",
+  "title": "rumble fx",
+  "author": "cinameng",
+  "license": "CC0",
+  "url": "https://opengameart.org/content/rumble-fx"
+ },
+ {
+  "file": "sfx/bell.ogg",
+  "title": "Tolling Bell SFX",
+  "author": "Fun Gi Development",
+  "license": "CC-BY 3.0",
+  "url": "https://opengameart.org/content/tolling-bell-sfx"
+ },
+ {
+  "file": "sfx/steam.ogg",
+  "title": "Steam release sounds",
+  "author": "bart",
+  "license": "CC0",
+  "url": "https://opengameart.org/content/steam-release-sounds"
+ },
+ {
+  "file": "sfx/voices.ogg, ambient/town.ogg",
+  "title": "Crowd Shouting/Speaking Ambience (filtered)",
+  "author": "StarNinjas",
+  "license": "CC0",
+  "url": "https://opengameart.org/content/crowd-shoutingspeaking-ambience"
+ },
+ {
+  "file": "sfx/birds.ogg",
+  "title": "Ambient Bird Sounds",
+  "author": "isaiah658",
+  "license": "CC0",
+  "url": "https://opengameart.org/content/ambient-bird-sounds"
+ },
+ {
+  "file": "sfx/drip.ogg",
+  "title": "Water Drops",
+  "author": "CeoxBlackj",
+  "license": "CC0",
+  "url": "https://opengameart.org/content/water-drops"
+ },
+ {
+  "file": "sfx/wind.ogg",
+  "title": "Wind Loop",
+  "author": "AntumDeluge",
+  "license": "CC-BY 3.0",
+  "url": "https://opengameart.org/content/wind-loop"
+ },
+ {
+  "file": "ambient/cave.ogg",
+  "title": "Loopable Dungeon Ambience",
+  "author": "JaggedStone",
+  "license": "CC0",
+  "url": "https://opengameart.org/content/loopable-dungeon-ambience"
+ },
+ {
+  "file": "ambient/water.ogg",
+  "title": "Running Water - background noise",
+  "author": "HippoDevelopment",
+  "license": "CC-BY 3.0",
+  "url": "https://opengameart.org/content/running-water-background-noise"
+ },
+ {
+  "file": "ambient/forest.ogg",
+  "title": "Forest Ambience",
+  "author": "TinyWorlds",
+  "license": "CC0",
+  "url": "https://opengameart.org/content/forest-ambience"
+ }
+]
