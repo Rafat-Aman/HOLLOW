@@ -47,6 +47,14 @@ zone, and make neighbouring pieces agree where they meet (a unit test like
 - Stealth: `guard()` patrols across a lane (not along the friends' path) with cover on both sides
   (`wall(..., visible=false)` colliders under bushes, `boxes` of crates), so the player waits for
   it to walk away, crouches and crosses. Put a checkpoint volume before every guard, out of sight.
+- Distractions (Chapter 5 on): a loose prop that lands hard makes a `noise()`; every guard within
+  12 m walks over, searches for 4 s and walks back, still watching. Leave a crate within throwing
+  range of the lane and a hidden place to cross from, and offer a second way for players who don't
+  throw (Chapter 5's rooftops: `Town.houses(list, {solid:true})` plus a `bridge` between roofs).
+- Guides outside the party: a `Companion` walks a route of waypoints that wait for seconds or for
+  the leader (`'leader'`, within 4 m). Drive it from the area's `update`/`draw`, gate the last
+  volume on it (`when: () => guide.done`), and spawn trouble ahead of it from `update` (Chapter 5's
+  patrol near the temple).
 - End a chapter with `gotoArea()` from the last volume (or an `examine` spot).
 - Friends: 0 Mira, 1 Jonah, 2 Tess, 3 Kai. Keep lines short; the bubble shows for about
   1.2 s plus 55 ms per character.

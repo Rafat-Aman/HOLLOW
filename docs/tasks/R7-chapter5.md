@@ -16,11 +16,23 @@ The young lizard is called **Sketch** by the friends (it draws). Sprite sheet `c
 
 ## Progress (update as you go; the unattended runner reads it)
 - [x] 1. Engine: walkable town houses (`Town.houses(list, {solid:true})`: stem and roof colliders, flatter walkable roofs), noises (`Kit.noise(at)`; a loose prop hitting the ground hard makes one) and guards that investigate them, a `Companion` (`src/world/Companion.ts`: sprite NPC that walks a route and waits for the leader), unit tests
-- [ ] 2. `src/chapters/ch5.ts`: height function, tubes, zones, stages, mood; 5a the drain
-- [ ] 3. 5b the streets: alleys, the Burning World tablet, the market street (crowd, two guards), the crossing (distraction) and the rooftop route (bridge)
-- [ ] 4. 5c the storage district: the abandoned storeroom, Sketch's arrival and drawings, the forgotten route, the hidden door, chapter end
-- [ ] 5. Register chapter 5 (`chapters`, `areas` 5a/5b/5c, card `ch5_streets`), tests (heights)
-- [ ] 6. Verify headless (full playthrough, both crossings, caught once) and on the emulator (fps per zone), docs, commit with `scripts/commit_push.sh`, mark R7 done in `docs/PLAN.md`
+- [x] 2. `src/chapters/ch5.ts`: height function, tubes, zones, stages, mood; 5a the drain
+- [x] 3. 5b the streets: alleys, the Burning World tablet, the market street (crowd, two guards), the crossing (distraction) and the rooftop route (bridge)
+- [x] 4. 5c the storage district: the abandoned storeroom, Sketch's arrival and drawings, the forgotten route, the hidden door, chapter end
+- [x] 5. Register chapter 5 (`chapters`, `areas` 5a/5b/5c, card `ch5_streets`), tests (heights)
+- [x] 6. Verify headless (full playthrough, both crossings, caught once) and on the emulator (fps per zone), docs, commit with `scripts/commit_push.sh`, mark R7 done in `docs/PLAN.md`
+
+## Result (2026-12-14)
+Implemented by Codex (items 1–5), reviewed and verified by Claude. Headless: 5a → 5c plays start
+to end: the drain grates (steps and the passing shadow), the Burning World tablet, the west
+crossing with a dropped crate (the market guards within 12 m approach, search 4 s and return), the
+rooftop route (crate steps → roof → bridge → down; `5b-roof` collected), being caught standing in
+the market lane returns to the street checkpoint, the storeroom meeting (drawings panel, Sketch
+joins), following Sketch past the temple patrol (it spawns while Sketch waits at z −137), the hidden
+door and the end card (Chapter 6 unlocked). The door does not open before Sketch arrives. Stages
+5b/5c start correctly. Emulator: 60 fps at ten spots across all zones (47–148 draw calls, 60–115k
+triangles). Typecheck clean, 53 tests pass. Also fixed on the way: sprites flip by mirroring UVs
+(Three ignores a negative sprite scale) in `Guard`, Chapter 3 grazers and the Chapter 4 capture.
 
 ## Engine (item 1)
 - **Solid houses.** `Town.houses(list, {solid})`: when `solid`, each house gets a cylinder collider
@@ -94,7 +106,7 @@ the top of the ramp (0, −36); `5c` in the storage district by the storeroom do
   (24, −70); jump down onto crates on the far side. Kai "I'm not looking down. I'm not looking
   down." Tess (when the bridge wobbles) "Stop BOUNCING, Kai!"
 - Pretty rocks `5b-shrine`, `5b-roof` (on the north roof), `5b-stall` (under a stall, near guard A's
-  turn), `5b-alley`.
+  turn).
 - South of the street (z −68): volume `5b-across`: checkpoint, objective "Find somewhere to hide",
   Mira "Somewhere quiet. Now."
 
@@ -124,7 +136,8 @@ the top of the ramp (0, −36); `5c` in the storage district by the storeroom do
 - The end (volume at the door when Sketch is done): Sketch pulls the roots aside (named group
   `roots` removed), waves; Tess "A door nobody remembers." Kai "Sketch, you're the best." Mira
   "Into the temple, then." caption "Sketch had always wanted to see the sun." `gotoArea()`.
-- Pretty rocks `5c-storeroom`, `5c-aqueduct`, `5c-roots`, `5c-warehouse`.
+- Pretty rocks `5c-storeroom`, `5c-aqueduct`, `5c-roots`. (Eight in all: 2 in the drain, 3 in the
+  streets, 3 in the stores.)
 - The town backdrop (`Town`) fills the rest of the cavern outside the play space as scenery
   (non-solid houses, lanterns, people, the temple, the light shaft), like Chapter 4.
 

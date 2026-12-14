@@ -6,6 +6,7 @@ import { chapter1Height } from '../src/chapters/ch1'
 import { chapter2Height } from '../src/chapters/ch2'
 import { chapter3Height } from '../src/chapters/ch3'
 import { chapter4Height } from '../src/chapters/ch4'
+import { chapter5Height } from '../src/chapters/ch5'
 
 describe('noise', () => {
   it('is deterministic and bounded', () => {
@@ -106,6 +107,27 @@ describe('Chapter 4 ground', () => {
     }
     for (let z = -30; z >= -180; z -= 1) {
       expect(Math.abs(chapter4Height(-12, z) + 12)).toBeLessThan(.01)
+    }
+  })
+})
+
+describe('Chapter 5 ground', () => {
+  it('climbs from the drain to the alley below a 45 degree slope', () => {
+    for (const x of [-1.5, 0, 1.5]) {
+      for (let z = 4; z >= -26; z -= .5) expect(chapter5Height(x, z)).toBe(-4)
+      let previous = -4
+      for (let z = -26.5; z >= -34; z -= .5) {
+        const h = chapter5Height(x, z)
+        expect(h - previous).toBeGreaterThanOrEqual(0)
+        expect(h - previous).toBeLessThan(.5)
+        previous = h
+      }
+      expect(previous).toBeCloseTo(0)
+    }
+  })
+  it('keeps the streets and storage district flat', () => {
+    for (let x = -36; x <= 36; x++) for (let z = -36; z >= -170; z--) {
+      expect(Math.abs(chapter5Height(x, z))).toBeLessThan(.1)
     }
   })
 })

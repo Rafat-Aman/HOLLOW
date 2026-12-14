@@ -185,9 +185,11 @@ export class Guard {
   }
   draw(t:number,right:T.Vector3) {
     const facing=Math.sin(this.yaw)*right.x+Math.cos(this.yaw)*right.z
-    this.sprite.scale.x=1.5*(facing>=0?1:-1)
+    const flip=facing<0
+    const frame=this.walking?1+Math.floor(t*6)%4:0
     this.sprite.position.set(this.p.x,this.p.y+1+(this.walking?Math.abs(Math.sin(t*6))*.04:0),this.p.z)
-    this.map.offset.x=(this.walking?1+Math.floor(t*6)%4:0)/6
+    this.map.repeat.x=(flip?-1:1)/6
+    this.map.offset.x=(frame+(flip?1:0))/6
     this.cone.position.set(this.p.x,this.p.y+.09,this.p.z)
     this.cone.rotation.y=this.yaw-Math.PI/2
     this.coneMat.color.setRGB(1,.81-.55*this.meter,.42-.3*this.meter)

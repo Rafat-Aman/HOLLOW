@@ -456,11 +456,12 @@ export class Chapter3 extends Kit {
         const speed=away<3.2&&!g.calm?2.6:.9
         step.multiplyScalar(Math.min(1,speed*dt/distance))
         g.p.add(step)
-        g.sprite.scale.x=Math.abs(g.sprite.scale.x)*(step.dot(right)>=0?1:-1)
+        g.map.repeat.x=(step.dot(right)<0?-1:1)/3
       } else if(g.pause<=0) g.pause=2+Math.random()*4
       g.p.y=this.heightAt(g.p.x,g.p.z)
       g.sprite.position.set(g.p.x,g.p.y+.8+(g.walking?Math.abs(Math.sin(t*7))*.05:0),g.p.z)
-      g.map.offset.x=g.walking?(1+Math.floor(t*5)%2)/3:0
+      const frame=g.walking?1+Math.floor(t*5)%2:0
+      g.map.offset.x=(frame+(g.map.repeat.x<0?1:0))/3
       // The calm one dips its head to graze now and then.
       if(g.calm) g.sprite.position.y-=Math.max(0,Math.sin(t*.8))*.06
     }

@@ -1,8 +1,12 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import * as T from 'three'
 import R from '@dimforge/rapier3d-compat'
+import { Chapter5 } from '../src/chapters/ch5'
+import { Character } from '../src/characters/Character'
 import { MOVE, STEP } from '../src/config'
+import { Intent } from '../src/controllers/InputSource'
 import { down, Group } from '../src/physics/World'
+import { take, toss } from '../src/social/Grab'
 import { Companion, stepCompanion } from '../src/world/Companion'
 import { hears } from '../src/world/Guard'
 import { impact, Kit } from '../src/world/Kit'
@@ -13,8 +17,10 @@ vi.mock('../src/render/Art',async importOriginal=>({
   ...await importOriginal<typeof import('../src/render/Art')>(),
   texture:()=>new T.Texture(),
   Art:class {
+    tile() {return new T.Texture()}
+    light() {return new T.Sprite()}
     toon() {return new T.MeshToonMaterial()}
-    outlined() {return new T.Mesh()}
+    outlined(geometry:T.BufferGeometry,material:T.Material) {return new T.Mesh(geometry,material)}
     blob() {return ()=>{}}
   },
 }))
@@ -139,5 +145,63 @@ describe('area mechanics',()=>{
     guide.update(1,leader)
     expect(guide.p.x).toBe(-2)
     expect(guide.done).toBe(true)
+  })
+})
+
+describe('Chapter 5 crossings',()=>{
+  let area:Chapter5
+  beforeAll(async()=>{await R.init()})
+  beforeEach(()=>{area=new Chapter5('5b')})
+  afterEach(()=>area.dispose())
+
+  function player(x:number,z:number) {
+    const input=new Intent()
+    const leader=new Character(0,area,input,new T.Vector3(x,.65,z))
+    let time=0
+    function tick(frames=1) {
+      for(let i=0;i<frames;i++) {
+        time+=STEP
+        leader.tick(time)
+        input.clearEdges()
+        area.step(time,[leader])
+        area.physics.step()
+      }
+    }
+    tick(90)
+    return {leader,input,tick}
+  }
+
+  it('can jump the steps, walk the moving deck and descend the far side',()=>{
+    const {leader,input,tick}=player(24,-44)
+    for(const z of [-54,-70]) {
+      const roof=area.physics.ray({x:24,y:6,z},down,6,Group.world)!
+      expect(6-roof.timeOfImpact).toBeCloseTo(3.395)
+    }
+    input.z=-1
+    let crossed=false
+    for(let i=0;i<780 && leader.p.z>-78;i++) {
+      // Jump against each riser. Walk normally once on the cap.
+      if(leader.grounded && leader.p.z>-53 && Math.abs(leader.v.z)<.1) input.jump=input.pressed=true
+      tick()
+      if(Math.abs(leader.p.z+62)<.1 && leader.p.y>3) crossed=true
+    }
+    expect(crossed).toBe(true)
+    expect(leader.p.z).toBeLessThanOrEqual(-78)
+    expect(leader.doll).toBeUndefined()
+    expect(area.alerts).toHaveLength(0)
+  })
+
+  it('draws the west guard east with a normal crate throw',()=>{
+    const {leader,tick}=player(-19,-50.9)
+    const crate=area.loose.find(p=>Math.abs(p.p.x+19)<.1)!
+    const guard=area.guards.find(g=>g.p.x===-26)!
+    take(leader,crate)
+    tick(45)
+    expect(guard.p.x).toBe(-26)
+    toss(leader,new T.Vector3(0,-.24,-1))
+    tick(180)
+    expect(crate.p.z).toBeLessThan(-55)
+    expect(guard.p.x).toBeGreaterThan(-24)
+    expect(guard.p.z).toBeGreaterThan(-62)
   })
 })

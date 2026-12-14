@@ -354,8 +354,10 @@ export class Chapter4 extends Kit {
         const moving=actor.p.distanceTo(actor.to)>.05 && actor.p.distanceTo(actor.from)>.05
         const height=actor.sprite.scale.y
         actor.sprite.position.set(actor.p.x,actor.p.y+height/2-.05,actor.p.z)
-        actor.sprite.scale.x=Math.abs(actor.sprite.scale.x)*(dir.dot(right)<0?-1:1)
-        actor.map.offset.x=(moving?actor.walk[Math.floor(t*6)%actor.walk.length]:0)/actor.cols
+        const flip=dir.dot(right)<0
+        const frame=moving?actor.walk[Math.floor(t*6)%actor.walk.length]:0
+        actor.map.repeat.x=(flip?-1:1)/actor.cols
+        actor.map.offset.x=(frame+(flip?1:0))/actor.cols
       }
     }
   }

@@ -4,6 +4,7 @@ import { Chapter1 } from './ch1'
 import { Chapter2 } from './ch2'
 import { Chapter3 } from './ch3'
 import { Chapter4 } from './ch4'
+import { Chapter5 } from './ch5'
 
 export const chapterTitles = ['Just a weekend trip','The descent','The world beneath','The hidden civilization',
   'Strangers in the streets','The forbidden temple','The final ascent']
@@ -23,6 +24,7 @@ export const chapters:ChapterInfo[] = [
   {number:2,title:chapterTitles[1],first:'2a',rocks:8,card:'ch2_cavern'},
   {number:3,title:chapterTitles[2],first:'3a',rocks:8,card:'ch3_forest'},
   {number:4,title:chapterTitles[3],first:'4a',rocks:8,card:'ch4_town'},
+  {number:5,title:chapterTitles[4],first:'5a',rocks:8,card:'ch5_streets'},
 ]
 export function chapterInfo(n:number) { return chapters.find(c => c.number === n) }
 
@@ -49,4 +51,7 @@ export const areas: Record<string, () => Kit> = {
   '4a': () => new Chapter4('4a'),
   '4b': () => new Chapter4('4b'),
   '4c': () => new Chapter4('4c'),
+  '5a': () => new Chapter5('5a'),
+  '5b': () => new Chapter5('5b'),
+  '5c': () => new Chapter5('5c'),
 }
