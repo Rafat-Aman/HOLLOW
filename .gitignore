@@ -1,8 +1,46 @@
-node_modules/
+# AI tooling
+.claude/
+.codex/
+CLAUDE.local.md
+
+# Secrets
 .env
 .env.*
+*.keystore
+*.jks
+google-services.json
+
+# Dependencies / caches
+node_modules/
 __pycache__/
 *.pyc
+.gradle/
+.cache/
+
+# Build output
 dist/
 build/
+out/
+*.apk
+*.aab
+
+# Android local config
+local.properties
+.cxx/
+.externalNativeBuild/
+
+# IDEs / editors
+.vscode/
+.idea/
+*.iml
+*.swp
+*~
+
+# OS
 .DS_Store
+Thumbs.db
+
+# Logs / temp
+*.log
+*.tmp
+tmp/
