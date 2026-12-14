@@ -106,9 +106,10 @@ Relay server unchanged from the original plan (rooms, max 4, host = creator). Th
 |---|---|---|---|
 | R1 | Code | 3D core: renderer, physics, cute characters, animator, ragdoll, controls, camera, social mechanics, bots, a test **playground** area | **Done 2026-12-14** (Codex, finished by Claude after the Codex limit): Trailhead playground runs in Chrome and on the emulator at 60 fps (host GPU) |
 | A3 | Art | 3D art: face atlases, more seamless textures (+ derived normal maps), foliage/glow billboards, decals, sky panorama, new UI icons | **Done 2026-12-14**: all 113 manifest images pass `tools/art/check.py` |
-| R2 | Code | Area kit and boundaries, entities/scripts port, menus/HUD port, audio fix, Chapter 1 in 3D | Ch1 playable start to end |
+| R2 | Code | Area kit and boundaries, entities/scripts port, menus/HUD port, audio fix, Chapter 1 in 3D | **Done 2026-12-14** (Claude, Codex at its limit): Chapter 1 playable start to end |
 | P2–P4 | Code | Chapters 2–7 and the epilogue | Whole game finishable solo |
 | P5 | Code | Multiplayer | 2+ clients play together |
+| M | Code | **Mobile HUD pass** (requested 2026-12-14, PUBG Mobile style, done last so earlier phases stay easy to debug): fixed left joystick with sprint lock (push past the ring to auto-run), customizable control layout (drag, resize, opacity per button, presets), backpack/bag inventory (rocks, food, tools, crystal cores, notes), a friendly health bar (falls, steam, currents; knocked down → friends revive or checkpoint), text chat with quick messages and mic on/off (WebRTC voice through the P5 relay for signalling), full settings for tuning (look sensitivity per mode, camera distance, gyro look, graphics, audio, haptics, controls) | Plays comfortably one-handed-plus-thumb on a phone; layout editor saves |
 | P6 | Code | Polish, performance, Android | APK runs on the emulator at ≥ 30 fps |
 
 ## 7. Verification

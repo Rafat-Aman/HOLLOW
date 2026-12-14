@@ -6,13 +6,23 @@ import { Ragdoll } from '../physics/Ragdoll'
 import { Jump, steer } from './movement'
 import { Animator } from './Animator'
 import { Rig } from './Rig'
-import type { Trailhead } from '../world/Trailhead'
-import type { Ledge, Loose } from '../world/Kit'
+import type { Deterrent, Kit, Ledge, Loose, Water } from '../world/Kit'
 import type { Intent } from '../controllers/InputSource'
 import { angleDelta, type Emote } from '../social/Emotes'
 import { sound, impact } from '../game/systems/Audio'
 
 const foot=new R.Ball(.273)
+const along=new T.Vector3()
+/** Make sure velocity carries at least `flow` along its direction (currents, deterrents). */
+function push(v:T.Vector3,flow:T.Vector3) {
+  const speed=flow.length()
+  along.copy(flow).divideScalar(speed||1)
+  const current=v.x*along.x+v.z*along.z
+  if(current<speed) {
+    v.x+=along.x*(speed-current)
+    v.z+=along.z*(speed-current)
+  }
+}
 const zero=new T.Vector3()
 export class Character {
   readonly motion:Motion
@@ -33,6 +43,8 @@ export class Character {
   swimming=false
   lamp=true
   dark=false
+  deterrent?:Deterrent
+  pool?:Water
   landing=0
   immunity=0
   emote?:Emote
@@ -44,7 +56,7 @@ export class Character {
   lifting=false
   hanging?:Ledge
   joint?:R.ImpulseJoint
-  constructor(readonly id:number,readonly area:Trailhead,readonly input:Intent,spawn:T.Vector3) {
+  constructor(readonly id:number,readonly area:Kit,readonly input:Intent,spawn:T.Vector3) {
     this.rig=new Rig(id,area.art,area.scene)
     this.anim=new Animator(this.rig)
     this.shadow=area.art.blob(area.scene,area.physics,1.18)
@@ -63,6 +75,17 @@ export class Character {
     this.motion.reset()
     this.peak=to.y
     this.grounded=false
+  }
+  /** Put a friend somewhere at once, standing, whatever they were doing. */
+  place(to:T.Vector3,yaw=this.yaw) {
+    if(this.doll) {
+      this.doll.dispose()
+      this.doll=undefined
+      this.body.setEnabled(true)
+    }
+    this.hanging=this.emote=undefined
+    this.warp(to)
+    this.yaw=yaw
   }
   flop(velocity=this.v) {
     if(this.doll || this.held || this.heldBy) return
@@ -122,7 +145,11 @@ export class Character {
       collider.setHalfHeight(MOVE.half-MOVE.radius-delta)
       collider.setTranslationWrtParent({x:0,y:-delta,z:0})
     }
-    this.dark=physics.world.intersectionPair(collider,this.area.dark)
+    this.deterrent=undefined
+    for(const d of this.area.deterrents) {
+      if(d.active && physics.world.intersectionPair(collider,d.collider)) {this.deterrent=d;break}
+    }
+    this.dark=!!this.deterrent?.dark
     if(this.heldBy || this.hanging) {
       this.peak=p.y
       if(this.hanging) this.body.setLinvel(zero,true)
@@ -131,8 +158,12 @@ export class Character {
     }
     const old=this.grounded,wasWet=this.swimming
     this.swimming=false
-    if(p.y<-.11) for(const water of this.area.water) {
-      if(physics.world.intersectionPair(collider,water)) this.swimming=true
+    this.pool=undefined
+    for(const water of this.area.water) {
+      if(p.y<water.level+.31 && physics.world.intersectionPair(collider,water.collider)) {
+        this.swimming=true
+        this.pool=water
+      }
     }
     if(this.swimming&&!wasWet) sound.sfxAt('splash',p)
     this.probe.copy(p).y-=MOVE.half-.32
@@ -146,7 +177,7 @@ export class Character {
         sound.sfxAt('land',p)
         if(!this.id) impact(drop>3)
       }
-      if(ground?.collider.handle===this.area.mushroom.handle) {
+      if(ground && this.area.bouncy.has(ground.collider.handle)) {
         v.y=MOVE.bounce
         this.grounded=false
         anim.squash.v=-9
@@ -170,8 +201,9 @@ export class Character {
     v.x=steer(v.x,dx,this.grounded||this.swimming)
     v.z=steer(v.z,dz,this.grounded||this.swimming)
     if(this.swimming) {
-      v.y=T.MathUtils.clamp((-.31-p.y)*9+.25+Math.sin(t*4)*.17,-2.8,3.5)
-      if(p.x< -16) v.x=Math.max(v.x,1.7)
+      const water=this.pool!
+      v.y=T.MathUtils.clamp((water.level+.11-p.y)*9+.25+Math.sin(t*4)*.17,-2.8,3.5)
+      if(water.current) push(v,water.current)
     } else {
       const vy=this.jump.update(this.grounded,input.pressed,input.jump,v.y)
       if(vy===MOVE.jump) {
@@ -182,9 +214,10 @@ export class Character {
       }
       v.y=vy
     }
-    if(this.dark) {
-      v.z=Math.max(2,v.z)
-      this.yaw+=angleDelta(0,this.yaw)*.25
+    const d=this.deterrent
+    if(d) {
+      push(v,d.push)
+      if(d.dark) this.yaw+=angleDelta(Math.atan2(d.push.x,d.push.z),this.yaw)*.25
     }
     const current=Math.hypot(v.x,v.z)
     this.acceleration=(current-this.lastSpeed)*10

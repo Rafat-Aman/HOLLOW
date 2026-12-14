@@ -55,3 +55,10 @@ describe('script dispatch', () => {
   })
 })
 
+
+describe('story progress in saves', () => {
+  it('keeps a valid chapter and area and rejects junk', () => {
+    expect(readSave(JSON.stringify({chapter:2,area:'1b'}))).toMatchObject({chapter:2,area:'1b'})
+    expect(readSave(JSON.stringify({chapter:99,area:'../x'}))).toMatchObject({chapter:1,area:''})
+  })
+})

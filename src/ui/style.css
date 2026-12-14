@@ -20,6 +20,8 @@ button.primary:hover{background:#ffe2a9}
 .card{background:radial-gradient(ellipse at center,#142e37,#060e15 72%);animation:appear .75s}
 .card h2{font-size:68px}
 .card p{margin:0;color:#f9d69e}
+.card p.next{margin:18px 0 34px;color:#9fe2d4}
+.card small{margin-bottom:10px}
 progress{width:350px;height:8px;accent-color:#98e7da;margin:30px}
 .page{background:#05121bea;padding:54px 0;gap:12px}
 .page .back{position:absolute;top:34px;left:40px;width:148px}
@@ -55,15 +57,24 @@ input[type=checkbox]{width:32px;height:32px}
 .wheel .pad span{position:absolute;top:100%;font-size:17px;white-space:nowrap;text-transform:capitalize;text-shadow:0 2px 6px #000}
 .viewfinder{inset:34px 54px;border:3px solid #fff8e6d0;border-radius:22px;box-shadow:0 0 0 999px #0006}
 .viewfinder::after{content:'';position:absolute;left:50%;top:50%;width:26px;height:26px;margin:-13px;border:2px solid #fff8e6a0;border-radius:50%}
-.debug{left:120px;top:24px;font:600 17px/1.2 monospace;color:#b7ffe9;background:#000a;padding:4px 10px;border-radius:8px}
+.debug{left:16px;bottom:8px;font:600 17px/1.2 monospace;color:#b7ffe9;background:#000a;padding:4px 10px;border-radius:8px}
 .objective,.stats,.caption,.hint,.help,.bubble,.prompt{background:#07151edf;border:1px solid #cde9e02b;border-radius:15px;padding:11px 22px;font-weight:700;white-space:pre-wrap}
 .caption,.hint,.help,.prompt{left:50%;transform:translateX(-50%);width:max-content;text-align:center;max-width:66%}
 .caption{bottom:105px;max-width:46%;font-size:26px}
-.hint,.help{top:22px;color:#acede0;font-size:21px}
+.hint,.help{top:118px;color:#acede0;font-size:21px}
 .prompt{bottom:30px;color:#ffe4ae}
 .bubble{transform:translate(-50%,-100%);max-width:404px;border-radius:22px 22px 22px 3px;font-size:23px}
 .bubble strong{display:block;font-size:18px;letter-spacing:1px;margin-bottom:3px}
 .caption:empty,.hint:empty,.help:empty,.bubble:empty,.prompt:empty{display:none}
+.objective{top:24px;left:116px;font-size:21px;border-left:4px solid #e4c491;color:#fff3d6}
+.objective:empty,.count:empty{display:none}
+.count{top:84px;left:116px;font:700 18px Nunito;color:#a9f2ff;text-shadow:0 2px 8px #000}
+.veil{z-index:5;inset:0;background:#02070a;opacity:0}
+.story{z-index:6;inset:0;background:#02070a center/cover no-repeat;opacity:0;transition:opacity .5s;display:flex;align-items:flex-end;justify-content:center}
+.story.shown{opacity:1}
+.story .titles{margin-bottom:80px;text-align:center;background:#02070ab8;padding:18px 60px;border-radius:20px}
+.story small{display:block;font-size:20px;letter-spacing:6px;text-transform:uppercase;color:#9fe2d4;font-weight:700}
+.story h2{margin:6px 0 0;font-size:54px}
 .over-game{background:#05121bb8}
 .title{background-size:cover;background-position:right center}
 select{font:700 24px Nunito;color:inherit;border:1px solid #bce6d848;border-radius:14px;background:#0d202c;width:470px;padding:8px}

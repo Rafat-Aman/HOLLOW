@@ -5,6 +5,8 @@ export function defaults() {
     collectibles: {} as Record<string, string[]>,
     photos: [] as string[],
     seenControls: false,
+    chapter: 1,
+    area: '',
     settings: { quality: 'Medium' as 'Low' | 'Medium' | 'High', sensitivity: 1, invertY: false, music: .65, sfx: .8, controlSize: 1, haptics: true, nickname: 'Mira', serverURL: 'ws://localhost:8787' },
   }
 }
@@ -28,6 +30,8 @@ export function readSave(raw: string | null): Save {
       if (/^[1-9]\d*$/.test(key)) data.collectibles[key] = ids(list)
     }
     data.seenControls = parsed.seenControls === true
+    if (Number.isSafeInteger(parsed.chapter) && parsed.chapter >= 1 && parsed.chapter <= 7) data.chapter = parsed.chapter
+    if (typeof parsed.area === 'string' && /^[0-9a-z-]{1,16}$/.test(parsed.area)) data.area = parsed.area
     const s = parsed.settings
     if (s) {
       const target = data.settings

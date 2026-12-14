@@ -1,5 +1,6 @@
 import { MathUtils as T, Vector3 } from 'three'
 import { canvas, paintAsset } from '../render/Art'
+import { images } from '../assets/manifest'
 import { COLORS,NAMES } from '../config'
 import { element, root } from './dom'
 import { persist,save } from '../game/systems/Save'
@@ -47,6 +48,12 @@ export class HUD {
   private hint=element(this.el,'div','help')
   private prompt=element(this.el,'div','prompt')
   private frame=element(this.el,'div','viewfinder')
+  private goal=element(this.el,'div','objective')
+  private count=element(this.el,'div','count')
+  private subtitle=element(this.el,'div','caption')
+  private captionTime=0
+  private veil=element(this.el,'div','veil')
+  private story=element(this.el,'div','story')
   private wheel=element(this.el,'div','wheel')
   private touch=element(this.el,'div','touch')
   private pads=new Map<string,HTMLButtonElement>()
@@ -141,16 +148,49 @@ export class HUD {
     this.hint.textContent=text
     this.hintTime=seconds
   }
-  update(dt:number,party:Character[],camera:Camera,boost:boolean) {
+  objective(text:string) {
+    this.goal.textContent=text
+  }
+  rocks(found:number,total:number) {
+    this.count.textContent=total?'◆  '+found+' / '+total+'  pretty rocks':''
+  }
+  caption(text:string,seconds:number) {
+    this.subtitle.textContent=text
+    this.captionTime=seconds
+  }
+  /** Fade the screen to black (out) or back (in). Resolves when done. */
+  fade(out:boolean,ms:number) {
+    this.veil.style.transition='opacity '+ms+'ms'
+    this.veil.style.opacity=out?'1':'0'
+    return new Promise<void>(done=>setTimeout(done,ms))
+  }
+  /** A full-screen painted image (story panel or chapter card) with optional titles. */
+  async panel(image:string,ms:number,title='',small='') {
+    const asset=images.find(a=>a.key===image)
+    this.story.replaceChildren()
+    this.story.style.backgroundImage=asset?'url(assets/'+asset.path+')':''
+    if(title) {
+      const box=element(this.story,'div','titles')
+      element(box,'small','',small)
+      element(box,'h2','',title)
+    }
+    this.story.classList.add('shown')
+    await new Promise(done=>setTimeout(done,ms))
+    this.story.classList.remove('shown')
+    await new Promise(done=>setTimeout(done,500))
+  }
+  update(dt:number,party:Character[],camera:Camera,action:string) {
     const c=party[0]
     this.hintTime-=dt
     this.hint.hidden=this.hintTime<0||camera.photo
     this.frame.hidden=!camera.photo
     this.pads.get('toss')!.hidden=!c.held
-    this.pads.get('interact')!.hidden=!boost&&!camera.photo
+    this.pads.get('interact')!.hidden=!action&&!camera.photo
+    this.captionTime-=dt
+    this.subtitle.hidden=this.captionTime<0
     this.pads.get('crouch')!.classList.toggle('lit',c.input.crouch)
     const prompt=camera.photo?(this.isTouch?'Tap hand to capture · Camera to close':'Click or E to capture · Q to close'):
-      boost?(this.isTouch?'Tap hand for a boost':'E  ·  Ask for a boost'):
+      action?(this.isTouch?'Tap ✋  ·  '+action:'E  ·  '+action):
       c.hanging?'Jump to climb':c.held?(this.isTouch?'Tap throw':'Click to throw'):''
     if(this.prompt.textContent!==prompt) this.prompt.textContent=prompt
     for(let i=0;i<4;i++) {

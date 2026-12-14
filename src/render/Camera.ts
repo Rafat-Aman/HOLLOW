@@ -21,6 +21,14 @@ export class Camera {
   yaw=0
   pitch=.245
   photo=false
+  private quake=0
+  private quakeLength=1
+  private quakeStrength=0
+  /** Rumble the view for `seconds`, fading out. */
+  shake(seconds:number,strength:number) {
+    this.quake=this.quakeLength=seconds
+    this.quakeStrength=strength
+  }
   look(x:number,y:number) {
     this.yaw+=x
     this.pitch=T.MathUtils.clamp(this.pitch+y,CAMERA.minPitch,CAMERA.maxPitch)
@@ -30,6 +38,13 @@ export class Camera {
     this.shotState={p,target,start:this.lens.position.clone(),from:this.forward.clone().add(this.lens.position),duration:ms/1000,time:0}
   }
   follow() {this.shotState=undefined}
+  /** Snap to the leader next frame (new area, respawn). */
+  reset(yaw=this.yaw) {
+    this.started=false
+    this.yaw=yaw
+    this.pitch=.245
+    this.quake=0
+  }
   visible(p:T.Vector3,limit=1) {
     this.ndc.copy(p).project(this.lens)
     return Math.abs(this.ndc.x)<=limit && Math.abs(this.ndc.y)<=limit && Math.abs(this.ndc.z)<1
@@ -75,6 +90,13 @@ export class Camera {
       cam.position.copy(this.pivot).addScaledVector(this.offset,this.distance)
       cam.lookAt(this.goal.copy(cam.position).add(this.forward))
       c.rig.root.visible=this.distance>.67
+    }
+    if(this.quake>0) {
+      this.quake-=dt
+      const k=this.quakeStrength*Math.max(0,this.quake/this.quakeLength)
+      cam.position.x+=(Math.random()-.5)*k
+      cam.position.y+=(Math.random()-.5)*k
+      cam.rotation.z+=(Math.random()-.5)*k*.15
     }
     cam.updateMatrixWorld()
     cam.getWorldDirection(this.forward)

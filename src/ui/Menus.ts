@@ -4,10 +4,13 @@ import { images, optionalJSON } from '../assets/manifest'
 import { sound } from '../game/systems/Audio'
 import { persist, save } from '../game/systems/Save'
 import { photos } from '../game/PhotoAlbum'
+import { chapterInfo, chapterTitles } from '../chapters'
 import { align, button, element, layer, onBack } from './dom'
 
 export interface MenuHost {
   play(): void
+  chapter(n: number): void
+  playground(): void
   resume(): void
   restart(): void
   quit(): void
@@ -51,7 +54,8 @@ export class Menus {
     const group = element(menu,'section')
     element(group,'h1','','HOLLOW')
     element(group,'p','subtitle','Beneath the Surface')
-    button(group,'Play',() => this.host.play(),'primary')
+    button(group,save.area ? 'Continue' : 'Play',() => this.host.play(),'primary')
+    button(group,'Chapters',() => this.chapters())
     button(group,'Co-op   ·   Coming soon')
     button(group,'Settings',() => this.settings('title'))
     button(group,'Photo album',() => this.album('title'))
@@ -73,7 +77,7 @@ export class Menus {
     button(box,'Resume',resume,'primary')
     button(box,'Settings',() => this.settings('pause'))
     button(box,'Photo album',() => this.album('pause'))
-    button(box,'Restart the trailhead',() => this.host.restart())
+    button(box,'Restart this area',() => this.host.restart())
     button(box,'Quit to title',() => this.host.quit())
   }
 
@@ -125,6 +129,31 @@ export class Menus {
     name.value = s.nickname
     name.maxLength = 20
     name.oninput = () => { s.nickname = name.value.trim() || 'Mira' }
+  }
+
+  chapters() {
+    const list = this.page('Chapters',() => this.title(),'title')
+    chapterTitles.forEach((name,i) => {
+      const n = i + 1, info = chapterInfo(n), open = save.unlocked.includes(n)
+      const label = String(n).padStart(2,'0') + '    ' + name
+      const note = !info ? '    ·    Coming soon' : !open ? '    ·    Locked' : ''
+      button(list,label + note,info && open ? () => this.host.chapter(n) : undefined,'wide')
+    })
+    button(list,'Trailhead playground    ·    free play',() => this.host.playground(),'wide')
+  }
+
+  end(chapter: number) {
+    const card = this.show('card')
+    onBack(() => this.title())
+    const info = chapterInfo(chapter)
+    element(card,'small','','Chapter ' + chapter + ' complete')
+    element(card,'h2','',info?.title ?? '')
+    const found = save.collectibles[String(chapter)]?.length ?? 0
+    element(card,'p','','◆  ' + found + ' / ' + (info?.rocks ?? 0) + ' pretty rocks found')
+    const next = chapterTitles[chapter]
+    if (next) element(card,'p','next','Next: Chapter ' + (chapter + 1) + ' · ' + next +
+      (chapterInfo(chapter + 1) ? '' : '  (coming soon)'))
+    button(card,'Back to title',() => this.title(),'primary')
   }
 
   async credits() {

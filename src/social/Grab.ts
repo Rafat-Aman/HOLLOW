@@ -51,7 +51,7 @@ export function toss(c:Character,dir:Vector3,boost=false) {
   const target=c.held
   if(!target) return
   release(c)
-  const high=boost || c.p.distanceTo(c.area.boost)<1.6 && dir.z<-.7
+  const high=boost || c.area.boosts.some(b=>c.p.distanceTo(b.at)<1.6 && dir.dot(b.dir)>.7)
   const velocity=temp.set(dir.x,0,dir.z).normalize()
   velocity.multiplyScalar(high?5:7.28)
   velocity.y=high?10.15:Math.max(3,5.14+dir.y*4.6)

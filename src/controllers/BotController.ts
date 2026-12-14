@@ -83,7 +83,7 @@ export class BotController {
       }
     } else {
       this.stuck=0
-      const watch=this.idle>3&&!five&&Math.sin(t*.72+bot.id)>.58?bot.area.boost:leader.p
+      const watch=this.idle>3&&!five&&Math.sin(t*.72+bot.id)>.58?bot.area.boosts[0]?.at??leader.p:leader.p
       bot.yaw+=angleDelta(Math.atan2(watch.x-bot.p.x,watch.z-bot.p.z),bot.yaw)*.28
       if(five && !bot.slap) {bot.emote='high-five';bot.emoteTime=.55}
     }

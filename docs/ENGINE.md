@@ -144,7 +144,7 @@ friend running faster than 4 m/s, being hit by a prop moving faster than about 5
   pulling a hanging friend away from the wall hauls them up.
 - **Throw** (left mouse / Throw button while holding): friends fly in the camera's
   direction at about 7.3 m/s and ragdoll; props spin. Being held: press Jump to wriggle free.
-- **Boost spot** (`Trailhead.boost`, the gold ring): stand on it and Interact; the
+- **Boost spot** (`Kit.boost`, the gold ring): stand on it and Interact; the
   nearest bot lifts and throws you high onto the ledge (the throw-only shortcut).
 - **Emotes** (1–6 or the emote wheel): wave, point (drops a ping where the camera
   looks), high five (bots walk over; matching facing friends slap with sparkles),
@@ -188,36 +188,49 @@ C crouch, F or right mouse grab, left mouse throw, E interact, G flop, H shout,
 
 ## Building an area (`Kit`)
 
-Subclass `Kit` and call its builders in the constructor, then `finish()`:
+Every area is a `Kit` subclass (or a configured `Kit`, like `caveMouth()`), registered by
+id in `src/chapters/index.ts`. `Game` builds areas from that registry, so nothing in
+`Game`, `Character` or `Grab` knows about a particular area. See `docs/LEVELS.md` for the
+step-by-step format and `src/chapters/ch1.ts` for three complete examples.
 
 | Builder | Makes |
 | --- | --- |
-| `terrain()` | 80×60 m heightfield from `height(x, z)` with a trail colour mask and moss blend |
-| `wall(x, y, z, w, h, d, visible?, angle?)` | Static box collider; visible ones are merged into one rock mesh |
-| `bounds(points)` | Invisible walls around a polygon: the last line of the play space |
-| `ledge(x, y, z, w, d)` | A block with a grabbable top edge (hang and mantle) |
-| `pool(x, z, w, d, y)` | Water surface plus a swim sensor |
-| `prop('log' \| 'crate' \| 'stone', x, z)` | Grabbable, throwable dynamic prop with blob shadow |
-| `bridge()` | Jointed wobbly plank bridge (springs hold it up) |
-| `forest()` | Instanced trees, boulders and billboard plants with colliders |
+| `terrain(fn, {width, depth, cols, rows, base, blend, paint})` | Heightfield from any height function; `paint` tints vertices and returns the base/blend tile weight. UVs slide up steep slopes so cliffs are not smeared |
+| `heightAt(x, z)` | The terrain height, for placing things |
+| `wall(x, y, z, w, h, d, visible?, angle?)` | Static box collider; visible ones merge into one rock mesh |
+| `block(x, y, z, w, h, d, material?)` | A separate static block (for things scripts hide or decorate) |
+| `bounds(points)` | 40 m invisible walls around a polygon: the last line of the play space |
+| `ledge(x, y, z, w, d)` | A block whose +z top edge can be grabbed (hang, mantle) |
+| `boost(x, z, dir?)` | Gold throw ring: Interact and a bot throws the leader along `dir` |
+| `pool(x, z, w, d, level, current?, color?)` | Water surface and swim sensor; a current pushes swimmers |
+| `deterrent(id, center, half, push, line?, dark?)` | Soft push volume with a friend's line; `dark` also darkens headlamps |
+| `volume(id, center, half, script, {once, when})` | Trigger: runs `script` when the leader enters (and `when(flags)` allows) |
+| `spot(kind, id, at, {label, radius, script})` | `collectible` (auto pickup, saved per chapter), `photo` (◉ ring; a snap there sets `photo:<id>` and runs `script`), `examine` (Interact prompt, runs `script` once) |
+| `name(id, colliders, meshes, hidden?)` | Named group that scripts `spawn` (show) and `remove` (hide) |
+| `prop(kind, x, z, y?)`, `debris(x, z, w, d, count)` | Grabbable props; falling rocks |
+| `bridge(x, z0, z1, y)` | Jointed wobbly plank bridge |
+| `instances`, `boulder`, `plants`, `decal`, `glow`, `cave` | Instanced scenery, plant billboards, wall pictures (frames of a sheet), point lights (max 4), cave mood |
+
+Area fields: `id`, `title`, `chapter`, `music`, `ambient`, `spawn` (up to 4 points, leader
+first), `spawnYaw`, `checkpoint`, `killY` (fall below → fade and respawn), `enter` script,
+`bouncy` collider handles. Call `finish()` at the end of the constructor.
 
 Boundaries come in three layers: natural barriers first (cliffs, dense trees, boulders,
-water), then **deterrents** (soft pushes that explain themselves, such as the Trailhead's
-"too dark" sensor that darkens the fog, pushes friends back and has a friend comment),
+water), then **deterrents** that explain themselves (the cave mouth's "Group photo first!"),
 and invisible walls (`bounds`) as the final guarantee. Never rely on walls alone.
-
-An area also implements `draw(alpha, t, eye, player)` for per-frame mood (fog, sky,
-animated scenery) and exposes what `Game` needs: `boost`, `mushroom`, `dark`, plus
-`Kit`'s `loose`, `ledges`, `water`, `planks`. R2 generalizes `Game` to take any area and
-its scripts.
 
 ## Scripts and events
 
-`ScriptRunner` runs async story scripts one after another against a `ScriptContext`
+Area `enter` scripts and `examine` scripts (cutscenes) run one after another through
+`ScriptRunner`; trigger-volume and photo-spot scripts run side by side so chatter never
+delays a door. Every script talks to the world through a `ScriptContext`
 whose commands (`bubble`, `hint`, `playMusic`, `sfx`, `shot`, `pan`, `follow`, `emote`,
 `face`, `ragdoll`, and the rest listed in `Commands`) come from `WorldEvents`.
+`bubble`, `caption` and `wait` resolve after their duration in game time (they pause with
+the game); `lock` takes control from the player; `walkTo`/`gather` drive any friend;
+`gotoArea(id)` fades to another area and `gotoArea()` ends the chapter.
 `WorldEvents.subscribe` sees every command before it runs; multiplayer will replicate
-through it. Scripts stop running after `close()`.
+through it. Each area gets fresh events; the old ones close when the area unloads.
 
 ## Audio
 

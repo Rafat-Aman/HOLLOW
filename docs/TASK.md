@@ -29,3 +29,9 @@ four friends trapped underground, travelling through seven chapters and an epilo
 - Every chapter can be finished solo from start to finish; the epilogue and credits play.
 - Two or more clients can join the same room through the relay server and play a chapter together, including grabbing and throwing each other.
 - No asset without a recorded licence or source; `docs/CREDITS.md` lists them and the in-game credits show them.
+
+## Added 2026-12-14
+- Mobile controls like PUBG Mobile: fixed joystick with sprint lock, movable/resizable buttons,
+  bag/inventory, health bar, chat with mic on/off, settings for tuning everything.
+  Scheduled as phase M near the end (after chapters and online co-op), per the owner.
+

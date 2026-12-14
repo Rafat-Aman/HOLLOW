@@ -11,7 +11,9 @@ import { Renderer } from './render/Renderer'
 import { Menus } from './ui/Menus'
 import { align, element, goBack, root } from './ui/dom'
 import { sound } from './game/systems/Audio'
-import type { Game } from './game/Game'
+import type { Game, Start } from './game/Game'
+import { areas, chapterInfo } from './chapters'
+import { persist, save } from './game/systems/Save'
 
 const debug = new URLSearchParams(location.search).get('debug') === '1'
 const android = Capacitor.getPlatform() === 'android'
@@ -22,23 +24,43 @@ let pausedAt = 0
 let starting = false
 
 const menus = new Menus({
-  play: () => void start(),
+  play: () => {
+    const area = save.area && areas[save.area] ? save.area : chapterInfo(save.chapter)?.first
+    if (area) void start({ area, story: true })
+    else menus.chapters()
+  },
+  chapter: n => void start({ area: chapterInfo(n)!.first, story: true }),
+  playground: () => void start({ area: 'trailhead', story: false }),
   resume,
-  restart: () => { stop(); void start() },
+  restart: () => {
+    const again = game && { area: game.area.id, story: game.start.story }
+    stop()
+    if (again) void start(again)
+  },
   quit: () => { stop(); menus.title() },
   quality: () => renderer.resize(),
 })
 
-async function start() {
+/** The chapter's last area ends with the end card; the next chapter unlocks. */
+function finished(chapter: number) {
+  stop()
+  if (!save.unlocked.includes(chapter + 1)) save.unlocked.push(chapter + 1)
+  save.chapter = chapter + 1
+  save.area = ''
+  persist()
+  menus.end(chapter)
+}
+
+async function start(at: Start) {
   if (starting) return
   starting = true
-  menus.loading('The Trailhead')
+  menus.loading(at.story ? 'Chapter ' + (chapterInfo(Number(at.area[0]))?.number ?? '') : 'The Trailhead')
   // Let the loading card paint before the synchronous world build.
   await new Promise(done => requestAnimationFrame(() => setTimeout(done, 30)))
   const { Game } = await import('./game/Game')
   menus.close()
   paused = false
-  game = new Game(renderer, pause, debug)
+  game = new Game(renderer, pause, debug, at, finished)
   starting = false
   if (debug) Object.assign(window, { hollow: game })
 }
