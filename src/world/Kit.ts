@@ -159,6 +159,7 @@ export class Kit {
   private glows:{at:T.Vector3,color:number,intensity:number,distance:number}[]=[]
   private lamps:T.PointLight[]=[]
   private boulderShape?:[T.BufferGeometry,T.BufferGeometry]
+  private effects=new Map<string,()=>void>()
   constructor() {
     this.shell.vertexColors=true
     this.shell.side=T.DoubleSide
@@ -504,7 +505,11 @@ export class Kit {
     n?.colliders.forEach(c=>c.setEnabled(true))
     n?.meshes.forEach(m=>m.visible=true)
   }
+  /** Something a script's `remove(id)` does besides hiding: break a bridge, drop a rock… */
+  effect(id:string,run:()=>void) {this.effects.set(id,run)}
   hide(id:string) {
+    const run=this.effects.get(id)
+    if(run) {this.effects.delete(id);run()}
     const n=this.named.get(id)
     n?.colliders.forEach(c=>c.setEnabled(false))
     n?.meshes.forEach(m=>m.visible=false)
@@ -542,7 +547,9 @@ export class Kit {
       rock.motion.body.setLinvel({x:0,y:-4-this.random()*4,z:0},true)
     }
   }
+  /** A wobbly plank bridge along z. Returns its joints (index i joins plank i−1 to plank i) to break it later. */
   bridge(x=0,z0=3.6,z1=-3.6,y=.12) {
+    const joints:R.ImpulseJoint[][]=[]
     x+=this.o.x;z0+=this.o.z;z1+=this.o.z;y+=this.o.y
     const zero=new T.Vector3()
     const world=this.physics.world
@@ -557,18 +564,29 @@ export class Kit {
         R.ColliderDesc.cuboid(1.19,.08,.285).setMass(5),scenery)
       const next=plank?.body??pin(z1)
       const half=Math.sign(step)*.305
+      const pair:R.ImpulseJoint[]=[]
       for(const side of [-1,1]) {
         const joint=R.JointData.spherical({x:side*.95,y:0,z:i?half:0},{x:side*.95,y:0,z:plank ? -half : 0})
-        world.createImpulseJoint(joint,prev,next,true).setContactsEnabled(false)
+        const made=world.createImpulseJoint(joint,prev,next,true)
+        made.setContactsEnabled(false)
+        pair.push(made)
       }
+      joints.push(pair)
       if(plank) {
         const mesh=new T.Mesh(geo,this.wood)
         this.scene.add(mesh)
         this.planks.push({motion:plank,mesh})
         const anchor=world.createRigidBody(R.RigidBodyDesc.fixed().setTranslation(x,y+1,z))
-        world.createImpulseJoint(R.JointData.spring(.82,470,24,zero,zero),anchor,next,true)
+        pair.push(world.createImpulseJoint(R.JointData.spring(.82,470,24,zero,zero),anchor,next,true))
       }
       prev=next
+    }
+    return joints
+  }
+  /** Break joints made by `bridge` (e.g. the middle few), letting planks fall. */
+  snap(joints:R.ImpulseJoint[][],from:number,to:number) {
+    for(let i=from;i<=to;i++) for(const j of joints[i]??[]) {
+      if(this.physics.world.impulseJoints.contains(j.handle)) this.physics.world.removeImpulseJoint(j,true)
     }
   }
   /** Many copies of one mesh (matrices in builder coordinates). */
@@ -641,6 +659,13 @@ export class Kit {
     mesh.position.copy(this.world(x,y,z))
     mesh.rotation.y=yaw
     this.root.add(mesh)
+    return mesh
+  }
+  /** A picture lying on the ground (tracks, stains), following the slope roughly. */
+  floorDecal(key:string,x:number,z:number,w:number,h:number,yaw=0) {
+    const mesh=this.decal(key,x,this.heightAt(x,z)+.04,z,w,h)
+    mesh.geometry.rotateX(-Math.PI/2)
+    mesh.rotation.y=yaw
     return mesh
   }
   /**

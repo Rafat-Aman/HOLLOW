@@ -207,6 +207,11 @@ export class Game {
       deactivate:id=>this.area.deactivate(id),
       setObjective:text=>hud.objective(text),
       setFlag:key=>{this.flags.add(key)},
+      clearFlag:key=>{this.flags.delete(key)},
+      waitFor:async(key,ms)=>{
+        const end=this.time+ms/1000
+        while(!this.flags.has(key) && this.time<end) await this.wait(250)
+      },
       playMusic:(key,fade)=>sound.loop('music',key,fade),
       sfx:key=>sound.sfx(key),
       photo:id=>{
@@ -287,6 +292,7 @@ export class Game {
     if(i.emote&&!c.doll) void this.events.context.emote(c.id,i.emote)
     if(i.shout) {
       this.hud.say(c.id,'HEY!',1.4)
+      this.flags.add('shout')
       sound.sfxAt('voices',c.p)
       for(const bot of this.bots) bot.called=3.2
     }

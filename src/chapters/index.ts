@@ -1,6 +1,7 @@
 import type { Kit } from '../world/Kit'
 import { Trailhead } from '../world/Trailhead'
 import { Chapter1 } from './ch1'
+import { Chapter2 } from './ch2'
 
 export const chapterTitles = ['Just a weekend trip','The descent','The world beneath','The hidden civilization',
   'Strangers in the streets','The forbidden temple','The final ascent']
@@ -17,6 +18,7 @@ export interface ChapterInfo {
 }
 export const chapters:ChapterInfo[] = [
   {number:1,title:chapterTitles[0],first:'1a',rocks:8,card:'ch1_entrance'},
+  {number:2,title:chapterTitles[1],first:'2a',rocks:8,card:'ch2_cavern'},
 ]
 export function chapterInfo(n:number) { return chapters.find(c => c.number === n) }
 
@@ -34,4 +36,7 @@ export const areas: Record<string, () => Kit> = {
   '1a': () => new Chapter1('1a'),
   '1b': () => new Chapter1('1b'),
   '1c': () => new Chapter1('1c'),
+  '2a': () => new Chapter2('2a'),
+  '2b': () => new Chapter2('2b'),
+  '2c': () => new Chapter2('2c'),
 }

@@ -3,6 +3,7 @@ import { Box3, Vector3 } from 'three'
 import { fbm, noise3, terrace } from '../src/world/noise'
 import { rockGeometry } from '../src/world/Kit'
 import { chapter1Height } from '../src/chapters/ch1'
+import { chapter2Height } from '../src/chapters/ch2'
 
 describe('noise', () => {
   it('is deterministic and bounded', () => {
@@ -38,6 +39,26 @@ describe('Chapter 1 ground', () => {
       for (let z = from; z > to; z -= .5) {
         expect(Math.abs(chapter1Height(0, z) - chapter1Height(0, z - .5)) / .5).toBeLessThan(.47)
       }
+    }
+  })
+})
+
+describe('Chapter 2 ground', () => {
+  it('meets without steps between zones and ends low', () => {
+    for (const seam of [-46, -91]) {
+      for (let x = -4; x <= 4; x += .5) {
+        expect(Math.abs(chapter2Height(x, seam + .01) - chapter2Height(x, seam - .01))).toBeLessThan(.2)
+      }
+    }
+    expect(chapter2Height(0, 0)).toBeCloseTo(12, 0)
+    expect(chapter2Height(0, -140)).toBeCloseTo(-3, 0)
+  })
+  it('drops in terraces no taller than a safe fall', () => {
+    let previous = chapter2Height(0, 0)
+    for (let z = -.25; z > -44; z -= .25) {
+      const h = chapter2Height(0, z)
+      expect(previous - h).toBeLessThan(2.5)
+      previous = h
     }
   })
 })

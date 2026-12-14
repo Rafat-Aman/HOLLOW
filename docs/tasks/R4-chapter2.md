@@ -6,13 +6,13 @@ reference chapter: one world, zones, stages, `tube`, `crag`, scripts). Story sou
 and growing evidence that *someone* lives down here.
 
 ## Progress (update this list as you go; the unattended runner reads it)
-- [ ] 1. Engine additions (Kit `floorDecal`, `effect`; Script `waitFor`, `clearFlag`; shout sets flag `shout`; end card "Play Chapter 2")
-- [ ] 2. `src/chapters/ch2.ts`: height function, tube, zones, stages, mood
-- [ ] 3. 2a Broken ledges content and scripts
-- [ ] 4. 2b Waterfall cavern content and scripts (river, snapping bridge, waterfall, torches)
-- [ ] 5. 2c Crystal galleries content and scripts (tools, falling rocks, voices → silence, squeeze = chapter end)
-- [ ] 6. Register chapter 2 (`chapters`, `areas` 2a/2b/2c), tests (`tests/world.test.ts`: seams, slopes)
-- [ ] 7. Verify headless (full playthrough) and on the emulator (fps per zone), docs, commit with `scripts/commit_push.sh`, mark R4 done in `docs/PLAN.md`
+- [x] 1. Engine additions (Kit `floorDecal`, `effect`; Script `waitFor`, `clearFlag`; shout sets flag `shout`; end card "Play Chapter 2")
+- [x] 2. `src/chapters/ch2.ts`: height function, tube, zones, stages, mood
+- [x] 3. 2a Broken ledges content and scripts
+- [x] 4. 2b Waterfall cavern content and scripts (river, snapping bridge, waterfall, torches)
+- [x] 5. 2c Crystal galleries content and scripts (tools, falling rocks, voices → silence, squeeze = chapter end)
+- [x] 6. Register chapter 2 (`chapters`, `areas` 2a/2b/2c), tests (`tests/world.test.ts`: seams, slopes)
+- [x] 7. Verify headless (full playthrough) and on the emulator (fps per zone), docs, commit with `scripts/commit_push.sh`, mark R4 done in `docs/PLAN.md`
 
 ## World layout (world coordinates, walk toward −z, everything is cave)
 | Zone id | z range | Floor | What |

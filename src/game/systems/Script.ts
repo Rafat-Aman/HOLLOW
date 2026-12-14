@@ -24,6 +24,9 @@ export interface Commands {
   engage: [id: string]
   setObjective: [text: string]
   setFlag: [key: string]
+  clearFlag: [key: string]
+  /** Resolves once the flag is set, or after `ms`. */
+  waitFor: [key: string, ms: number]
   playMusic: [key: string, fadeSeconds?: number]
   sfx: [key: string]
   panel: [image: string, ms: number]

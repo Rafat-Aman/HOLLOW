@@ -228,7 +228,9 @@ zone shows it and its neighbours, switches sound, and saves the furthest stage r
 | `spot(kind, id, at, {label, radius, script})` | `collectible` (auto pickup, saved per chapter), `photo` (◉ ring; a snap there sets `photo:<id>` and runs `script`), `examine` (Interact prompt, runs `script` once) |
 | `name(id, colliders, meshes, hidden?)` | Named group that scripts `spawn` (show) and `remove` (hide) |
 | `prop(kind, x, z, y?)`, `debris(x, z, w, d, count)` | Grabbable props; falling rocks |
-| `bridge(x, z0, z1, y)` | Jointed wobbly plank bridge |
+| `bridge(x, z0, z1, y)`, `snap(joints, from, to)` | Jointed wobbly plank bridge (returns its joints); `snap` breaks some so planks fall |
+| `effect(id, fn)` | Run `fn` when a script calls `remove(id)`: breaking bridges, dropping things |
+| `floorDecal(key, x, z, w, h, yaw)` | A picture lying on the ground (footprints) |
 | `instances`, `boulder`, `stone`, `ball`, `plants`, `decal` | Instanced scenery, faceted boulders (one with a collider), ball colliders, plant billboards, wall pictures (frames of a sheet) |
 | `glow(x, y, z, color, intensity, distance)` | A glow halo; the four nearest the player get the four real point lights, so place as many as you like |
 | `cave(fog, density, fill)` | Mood for a single-zone underground area (a chapter world drives mood from the player's depth instead, see `Trailhead.mood`) |
@@ -250,7 +252,8 @@ whose commands (`bubble`, `hint`, `playMusic`, `sfx`, `shot`, `pan`, `follow`, `
 `face`, `ragdoll`, and the rest listed in `Commands`) come from `WorldEvents`.
 `bubble`, `caption` and `wait` resolve after their duration in game time (they pause with
 the game); `lock` takes control from the player; `walkTo`/`gather` drive any friend;
-`gotoArea()` ends the chapter (`gotoArea(id)` still fades to a stage or another area, but
+`waitFor(flag, ms)` resolves when a flag is set (or times out) and `clearFlag` resets one; the
+leader's shout sets flag `shout`. `gotoArea()` ends the chapter (`gotoArea(id)` still fades to a stage or another area, but
 inside a chapter friends just walk).
 `WorldEvents.subscribe` sees every command before it runs; multiplayer will replicate
 through it. Each area gets fresh events; the old ones close when the area unloads.

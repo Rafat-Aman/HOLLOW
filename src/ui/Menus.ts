@@ -154,7 +154,8 @@ export class Menus {
     const next = chapterTitles[chapter]
     if (next) element(card,'p','next','Next: Chapter ' + (chapter + 1) + ' · ' + next +
       (chapterInfo(chapter + 1) ? '' : '  (coming soon)'))
-    button(card,'Back to title',() => this.title(),'primary')
+    if (chapterInfo(chapter + 1)) button(card,'Play Chapter ' + (chapter + 1),() => this.host.chapter(chapter + 1),'primary')
+    button(card,'Back to title',() => this.title(),chapterInfo(chapter + 1) ? '' : 'primary')
   }
 
   async credits() {
