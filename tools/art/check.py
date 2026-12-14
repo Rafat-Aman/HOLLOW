@@ -25,7 +25,7 @@ BATCH = {
               'lantern_post lore_tablet lever_off lever_on pressure_plate dial '
               'crystal_core lift_platform temple_door steam_vent roots'),
     'ui': 'icons app_icon icons3d',
-    'story': 'collapse mural sketch_drawings friends_sunrise photo_town carving_four',
+    'story': 'collapse mural sketch_drawings temple_lift friends_sunrise photo_town carving_four',
 }
 
 

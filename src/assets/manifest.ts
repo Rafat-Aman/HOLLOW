@@ -49,6 +49,7 @@ add('bg', 'ch7_shaft', 1024, 1536, undefined, 7)
 add('story', 'collapse', 1536, 1024, undefined, 1)
 add('story', 'mural', 1536, 1024, undefined, 4)
 add('story', 'sketch_drawings', 1536, 1024, undefined, 5)
+add('story', 'temple_lift', 1536, 1024, undefined, 6)
 add('story', 'friends_sunrise photo_town carving_four', 1536, 1024, undefined, 7)
 add('ui', 'icons', 128, 128, 8)
 add('ui', 'app_icon', 1024, 1024)
@@ -59,7 +60,7 @@ function paths(folder: string, keys: string) {
 export const audio = {
   music: paths('music', 'title explore descent wonder town temple chase ascent ending'),
   sfx: paths('sfx', 'step jump land pickup shutter rumble collapse splash lever plate stone_slide bell alert spotted throw pebble ui_click ui_back steam crumble voices birds drip wind'),
-  ambient: paths('ambient', 'cave water forest town'),
+  ambient: Object.assign(paths('ambient', 'cave water forest town'), paths('sfx', 'wind')),
 }
 
 function size(value: number | undefined, fallback: number) {

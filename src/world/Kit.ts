@@ -341,8 +341,8 @@ export class Kit {
     }
   }
   /** A climbable rock shelf: its top at height `y`, front edge at z. */
-  ledge(x:number,y:number,z:number,w:number,d:number) {
-    const base=Math.min(this.heightAt(x,z-d/2),y)-1
+  ledge(x:number,y:number,z:number,w:number,d:number,foot=this.heightAt(x,z-d/2)) {
+    const base=Math.min(foot,y)-1
     this.wall(x,(y+base)/2,z-d/2,w,y-base,d)
     const at=this.world(x,y,z)
     this.ledges.push({x:at.x,y:at.y,z:at.z,half:w/2})
@@ -563,8 +563,8 @@ export class Kit {
   }
 
   // ---- features ---------------------------------------------------------------------------
-  boost(x:number,z:number,dir=new T.Vector3(0,0,-1)) {
-    const at=this.world(x,this.heightAt(x,z)+.57,z)
+  boost(x:number,z:number,dir=new T.Vector3(0,0,-1),floor=this.heightAt(x,z)) {
+    const at=this.world(x,floor+.57,z)
     this.boosts.push({at,dir})
     const y=at.y-.47
     const mark=new T.Mesh(new T.RingGeometry(.83,1,40).rotateX(-Math.PI/2),new T.MeshBasicMaterial({color:0xffd877}))

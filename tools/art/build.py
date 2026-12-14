@@ -173,7 +173,7 @@ def friends():
         write(path, strip(path, cells))
 
 
-STORY = {'collapse', 'mural', 'sketch_drawings', 'friends_sunrise',
+STORY = {'collapse', 'mural', 'sketch_drawings', 'temple_lift', 'friends_sunrise',
          'photo_town', 'carving_four'}
 PORTRAIT = {'ch6_shaft', 'ch7_shaft'}
 
@@ -412,6 +412,7 @@ GROUPS = {
         'crate', 'barrel', 'market_stall', 'hanging_cloth', 'lantern_post', 'lore_tablet']),
     'clues': lambda: paintings('mural', 'sketch_drawings'),
     'temple': lambda: paintings('ch6_temple', 'ch6_shaft'),
+    'temple_lift': lambda: paintings('temple_lift'),
     'temple_tile': lambda: textures('temple_stone'),
     'temple_props': temple_props,
     'ascent': lambda: paintings('ch7_shaft', 'ch7_geothermal'),

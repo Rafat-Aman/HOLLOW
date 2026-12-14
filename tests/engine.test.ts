@@ -2,6 +2,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite
 import * as T from 'three'
 import R from '@dimforge/rapier3d-compat'
 import { Chapter5 } from '../src/chapters/ch5'
+import { Chapter6 } from '../src/chapters/ch6'
 import { Character } from '../src/characters/Character'
 import { MOVE, STEP } from '../src/config'
 import { Intent } from '../src/controllers/InputSource'
@@ -406,5 +407,82 @@ describe('Chapter 5 crossings',()=>{
     expect(crate.p.z).toBeLessThan(-55)
     expect(guard.p.x).toBeGreaterThan(-24)
     expect(guard.p.z).toBeGreaterThan(-62)
+  })
+})
+
+describe('Chapter 6 crossings',()=>{
+  beforeAll(async()=>{await R.init()})
+  let area:Chapter6
+  afterEach(()=>area.dispose())
+
+  function party(stage:'6b'|'6c') {
+    area=new Chapter6(stage)
+    const friends=area.spawn.map((p,i)=>new Character(i,area,new Intent(),p))
+    let time=0
+    function tick(frames=1) {
+      for(let j=0;j<frames;j++) {
+        time+=STEP
+        for(const c of friends) {
+          c.tick(time)
+          c.input.clearEdges()
+        }
+        area.step(time,friends)
+        area.physics.step()
+      }
+    }
+    tick(20)
+    return {leader:friends[0],helper:friends[1],tick}
+  }
+
+  it('lets a crate hold the vault open while all four friends are away',()=>{
+    const {tick}=party('6b')
+    const crate=area.loose.find(p=>p.kind==='crate')!
+    crate.motion.body.setTranslation({x:20,y:-7.5,z:-55},true)
+    tick(90)
+    expect(area.signals.has('plate:vault')).toBe(true)
+    const doorway=()=>area.physics.ray({x:26,y:-7,z:-61},{x:1,y:0,z:0},2,Group.world)
+    expect(doorway()).toBeNull()
+    crate.motion.body.setTranslation({x:17,y:-7.5,z:-52},true)
+    tick(90)
+    expect(doorway()).not.toBeNull()
+  })
+
+  it.each(['6b','6c'] as const)('lands a bot throw on the high shelf in %s',stage=>{
+    const {leader,helper,tick}=party(stage)
+    const mark=area.boosts.find(b=>stage==='6b'?b.at.y<0:b.at.y>20)!
+    helper.warp(mark.at)
+    helper.yaw=Math.PI
+    take(helper,leader,true)
+    tick(37)
+    toss(helper,mark.dir,true)
+    tick(175)
+    const edge=area.ledges.find(e=>e.x===mark.at.x)!
+    expect(leader.doll).toBeUndefined()
+    expect(leader.p.z).toBeLessThan(edge.z)
+    expect(leader.p.y).toBeCloseTo(edge.y+MOVE.half,1)
+  })
+
+  it('jumps from the stopped lift to L1 and walks up to the boost',()=>{
+    const {leader,tick}=party('6c')
+    expect(area.zoneAt(leader.p)).toBe('shaft')
+    leader.input.z=1
+    tick(37)
+    leader.input.jump=leader.input.pressed=true
+    tick(51)
+    leader.input.z=0
+    leader.input.jump=false
+    tick(30)
+    expect(leader.p.y).toBeCloseTo(21+MOVE.half,1)
+    expect(leader.p.z).toBeGreaterThan(-93.3)
+    const target=new T.Vector3()
+    for(let n=0;n<250;n++) {
+      const angle=Math.atan2(leader.p.x,leader.p.z+98)
+      if(angle>1.23) break
+      target.set(8*Math.sin(angle+.12),leader.p.y,-98+8*Math.cos(angle+.12)).sub(leader.p).normalize()
+      leader.input.x=target.x
+      leader.input.z=target.z
+      tick()
+    }
+    expect(leader.p.distanceTo(area.boosts.find(b=>b.at.y>20)!.at)).toBeLessThan(1.2)
   })
 })

@@ -7,6 +7,7 @@ import { chapter2Height } from '../src/chapters/ch2'
 import { chapter3Height } from '../src/chapters/ch3'
 import { chapter4Height } from '../src/chapters/ch4'
 import { chapter5Height } from '../src/chapters/ch5'
+import { chapter6Height } from '../src/chapters/ch6'
 
 describe('noise', () => {
   it('is deterministic and bounded', () => {
@@ -147,5 +148,29 @@ describe('rock shapes', () => {
     const geo = rockGeometry(4, 2, 3, new Vector3(), { rough: .3, flatTop: true })
     const box = new Box3().setFromBufferAttribute(geo.attributes.position as never)
     expect(box.max.y).toBeLessThanOrEqual(1 + 1e-6)
+  })
+})
+
+describe('Chapter 6 ground', () => {
+  it('meets without steps at the stairs, balcony and shaft mouth', () => {
+    for (const [z, y] of [[-22, 0], [-28, -3], [-34, -3], [-40, -8], [-89, -8]]) {
+      for (let x = -4; x <= 4; x += .5) {
+        expect(chapter6Height(x, z)).toBeCloseTo(y)
+        expect(Math.abs(chapter6Height(x, z + .01) - chapter6Height(x, z - .01))).toBeLessThan(.03)
+      }
+    }
+  })
+  it('slopes down into the cistern and blends back to the hall on three sides', () => {
+    expect(chapter6Height(16, -72.5)).toBe(-8)
+    expect(chapter6Height(15, -74)).toBe(-8)
+    expect(chapter6Height(15, -75.5)).toBeCloseTo(-9.25)
+    expect(chapter6Height(15, -77)).toBe(-10.5)
+    expect(chapter6Height(11, -83)).toBe(-10.5)
+    for (const [x, z] of [[10, -80], [20, -80], [15, -84]]) expect(chapter6Height(x, z)).toBe(-8)
+    expect(chapter6Height(10.3, -80)).toBeCloseTo(-9.25)
+  })
+  it('recesses the ground by half a metre beneath the round lift', () => {
+    for (const [x, z] of [[0, -98], [3.2, -98], [0, -101.2]]) expect(chapter6Height(x, z)).toBe(-8.5)
+    for (const [x, z] of [[0, -94.5], [-3.5, -98], [3, -95]]) expect(chapter6Height(x, z)).toBe(-8)
   })
 })

@@ -17,10 +17,10 @@ climb up a spiral of broken stairs.
 
 ## Progress (update as you go; the unattended runner reads it)
 - [x] 1. Engine: repeatable interact spots and levers, pressure plates, gates, sun cores and sockets, pools whose level moves, vertical shafts (`well`), the ring puzzle logic (`src/world/Rings.ts`), unit tests, ENGINE.md
-- [ ] 2. `src/chapters/ch6.ts`: height function, shells, zones, stages, mood; 6a the undercroft (Sketch, the carving, the reveal)
-- [ ] 3. 6b the hall: the dynamo and three side chambers (gallery, vault, cistern), the seal and cranks, the alarm and the escape, Sketch's lever
-- [ ] 4. 6c the shaft: the ride, the breakdown, the climb, the end
-- [ ] 5. Art: the story panel `temple_lift` (see Art); register chapter 6 (`chapters`, `areas` 6a/6b/6c, card `ch6_temple`), tests (heights, rings)
+- [x] 2. `src/chapters/ch6.ts`: height function, shells, zones, stages, mood; 6a the undercroft (Sketch, the carving, the reveal)
+- [x] 3. 6b the hall: the dynamo and three side chambers (gallery, vault, cistern), the seal and cranks, the alarm and the escape, Sketch's lever
+- [x] 4. 6c the shaft: the ride, the breakdown, the climb, the end
+- [x] 5. Art: the story panel `temple_lift` (see Art); register chapter 6 (`chapters`, `areas` 6a/6b/6c, card `ch6_temple`), tests (heights, rings)
 - [ ] 6. Verify headless (full playthrough, caught once in the escape, stages 6b/6c) and on the emulator (fps per zone), docs, commit with `scripts/commit_push.sh`, mark R8 done in `docs/PLAN.md`
 
 ## Engine (item 1)

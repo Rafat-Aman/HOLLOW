@@ -103,6 +103,7 @@ Grazer: gentle deer-sized cave herbivore, pale hide, long drooping ears, small e
 | `images/story/collapse.jpg` | the cave ceiling collapsing in dust, four friends shielding themselves |
 | `images/story/mural.jpg` | ancient stone mural: underground world linked to the sun-lit surface by a vertical passage |
 | `images/story/sketch_drawings.jpg` | charcoal drawings on rough paper by a child: a sun, four humans, a temple, an arrow upward |
+| `images/story/temple_lift.jpg` | a lamplit relief of lizard people and carts rising through layered rock on the ancient lift |
 | `images/story/friends_sunrise.jpg` | the four friends sitting on a mountainside at sunrise, dirty and laughing, seen from behind |
 | `images/story/photo_town.jpg` | slightly imperfect photograph of the lizard town, a building with carvings in view |
 | `images/story/carving_four.jpg` | close-up of an old weathered carving showing four human figures with lights on their heads entering a cave |

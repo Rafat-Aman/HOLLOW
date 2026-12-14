@@ -221,8 +221,8 @@ zone shows it and its neighbours, switches sound, and saves the furthest stage r
 | `wall(x, y, z, w, h, d, visible?, angle?)` | Exact box collider (crawl gaps, ledges) with a lightly rough rock look |
 | `block(x, y, z, w, h, d, material?)` | A separate block scripts can hide; rough rock, or a plain box with `material` (made things: the smooth wall, cut stone) |
 | `bounds(points, open?)` | 40 m invisible walls along a polygon or polyline: the last line of the play space |
-| `ledge(x, y, z, w, d)` | A rock shelf whose +z top edge can be grabbed (hang, mantle) |
-| `boost(x, z, dir?)` | Gold throw ring: Interact and a bot throws the leader along `dir` |
+| `ledge(x, y, z, w, d, foot?)` | A rock shelf whose +z top edge can be grabbed (hang, mantle). Set `foot` to the local base height on elevated stairs |
+| `boost(x, z, dir?, floor?)` | Interact on the gold ring for a bot throw along `dir`. For an elevated ring, pass the local floor height |
 | `pool(x, z, w, d, level, current?, color?)` | Water surface and swim sensor with an optional current. Returns `{setLevel(y), remove()}` to move or remove both |
 | `deterrent(id, center, half, push, line?, dark?)` | Soft push volume with a friend's line; `dark` also darkens headlamps |
 | `volume(id, center, half, script, {once, when})` | Trigger: runs `script` when the leader enters (and `when(flags)` allows) |
