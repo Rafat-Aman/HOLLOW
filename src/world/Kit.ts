@@ -43,6 +43,80 @@ export function onPlate(plate:R.Vector & {w:number,d:number},point:R.Vector) {
 export function captures(socket:R.Vector,core:R.Vector,held:boolean) {
   return Math.hypot(core.x-socket.x,core.y-socket.y,core.z-socket.z)<=(held?1:1.2)
 }
+export type VentPhase = 'idle' | 'warn' | 'blast'
+/**
+ * Where a steam vent is in its cycle at time `t`. Each cycle starts with `blast` seconds of
+ * steam, idles, then shakes for the last `warn` seconds. `phase` is how far into its cycle the
+ * vent is at t = 0 (stagger neighbours with it).
+ */
+export function ventPhase(t:number,period:number,blast:number,warn:number,phase=0):VentPhase {
+  const c=T.MathUtils.euclideanModulo(t+phase,period)
+  return c<blast?'blast':c>=period-warn?'warn':'idle'
+}
+export interface VentOptions {
+  /** Floor level at the vent (default: the ground there). */
+  y?:number, period?:number, blast?:number, warn?:number, phase?:number,
+  /** Vertical speed given to whoever stands in the column (13 ≈ a 5 m rise). */
+  power?:number, radius?:number,
+  /** A side vent in a wall blowing along this horizontal direction (knocks friends over). */
+  dir?:{x:number,z:number},
+  /** How far a side vent's blast reaches. */
+  reach?:number,
+}
+interface Vent {
+  id:string, at:T.Vector3, period:number, blast:number, warn:number, phase:number, power:number,
+  radius:number, dir?:T.Vector3, reach:number, state:VentPhase, root:T.Object3D, index:number, first:number,
+}
+export type CrumbleStage = 'solid' | 'shaking' | 'falling' | 'gone'
+export interface CrumbleClock { stage:CrumbleStage, timer:number }
+/** Seconds a crumbled piece tumbles before it disappears. */
+export const CRUMBLE_FALL=1.6
+/**
+ * Advance a crumbling piece by `dt`. With `step` set, the first touch starts a shaking countdown
+ * of that many seconds. Returns true on the tick the piece gives way (its collider goes).
+ */
+export function crumbleTick(c:CrumbleClock,dt:number,touched=false,step?:number) {
+  if(c.stage==='solid' && touched && step!==undefined) {c.stage='shaking';c.timer=step}
+  if(c.stage==='shaking') {
+    c.timer-=dt
+    if(c.timer<=1e-9) {
+      c.stage='falling'
+      c.timer=0
+      return true
+    }
+  } else if(c.stage==='falling') {
+    c.timer+=dt
+    if(c.timer>=CRUMBLE_FALL) c.stage='gone'
+  }
+  return false
+}
+export interface CrumbleOptions {
+  /** Turn around the vertical axis. */
+  yaw?:number,
+  /** Tilt about its own x axis: positive raises its +z end (ramps, stair flights). */
+  pitch?:number,
+  material?:T.Material,
+  /** Falls this many seconds after a friend first stands on it. */
+  step?:number,
+}
+/** A plank or slab that can give way: see `Kit.crumble`. */
+export interface Crumble {
+  readonly at:T.Vector3, readonly q:T.Quaternion, readonly size:T.Vector3, readonly collider:R.Collider,
+  readonly clock:CrumbleClock, readonly step?:number,
+  /** Shake for `delay` seconds, then drop (collider off) and tumble away. */
+  fall(delay?:number):void
+  /** Put it back, solid, exactly where it was built. */
+  restore():void
+  /** It has started to give way (shaking, falling or gone). */
+  readonly fallen:boolean
+}
+interface CrumbleSlot { crumble:Crumble, mesh?:T.InstancedMesh, index:number, root:T.Object3D, material:T.Material, spin:T.Vector3, moved:boolean }
+/** What a vent needs from a party member (a `Character` has all of it). */
+type Blown = Actor & {
+  body?:R.RigidBody, immunity?:number, heldBy?:unknown, hanging?:unknown, flop?:(velocity?:T.Vector3)=>void,
+}
+export interface BreezeOptions { count?:number, speed?:number, key?:string, spread?:number, size?:number }
+interface Breeze { mesh:T.InstancedMesh, points:T.Vector3[], lengths:number[], total:number, speed:number, spread:number, size:number }
 /** A throw spot: a bot lifts the leader here and throws them along `dir`. */
 export interface Boost { at:T.Vector3, dir:T.Vector3 }
 interface Named { colliders:R.Collider[], meshes:T.Object3D[] }
@@ -83,6 +157,8 @@ export interface RockOptions {
 }
 
 const up=new T.Vector3(0,1,0)
+const forward=new T.Vector3(0,0,1)
+const xAxis=new T.Vector3(1,0,0)
 const S=T.MathUtils.smoothstep
 const clamp=T.MathUtils.clamp
 
@@ -172,6 +248,26 @@ export class Kit {
     await c.hint('Stay out of the lantern light. Crouch behind cover.',4500)
   }
   readonly bouncy=new Set<number>()
+  /** Headlamp battery per friend (0 = dead … 1 = full): see `headlamp` in Character. */
+  lamps=[1,1,1,1]
+  /** 0 … 1: how often weak headlamps blink off. */
+  flicker=0
+  /** Pieces made by `crumble`, in build order. */
+  readonly crumbles:Crumble[]=[]
+  private slots:CrumbleSlot[]=[]
+  private vents:Vent[]=[]
+  private ventMeshes=new Map<T.Object3D,{mouths:T.InstancedMesh,steam:T.InstancedMesh,fade:T.InstancedBufferAttribute,vents:Vent[]}>()
+  private breezes:Breeze[]=[]
+  private fallsMap?:T.Texture
+  private fallsMaterial?:T.Material
+  private m4=new T.Matrix4()
+  private v3=new T.Vector3()
+  private q4=new T.Quaternion()
+  private s3=new T.Vector3()
+  private e3=new T.Euler()
+  private c3=new T.Color()
+  private local=new T.Vector3()
+  private spout=new T.Vector3()
   readonly named=new Map<string,Named>()
   readonly waves=new T.Group()
   /** Props and boulders: faceted, flat-shaded rock. */
@@ -202,7 +298,7 @@ export class Kit {
   private groups=new Map<string,T.Group>()
   private merged=new Map<T.Object3D,T.BufferGeometry[]>()
   private glows:{at:T.Vector3,color:number,intensity:number,distance:number}[]=[]
-  private lamps:T.PointLight[]=[]
+  private shared:T.PointLight[]=[]
   private boulderShape?:[T.BufferGeometry,T.BufferGeometry]
   private effects=new Map<string,()=>void>()
   constructor() {
@@ -831,6 +927,360 @@ export class Kit {
     })
     return socket
   }
+
+  // ---- steam vents, crumbling pieces, the breeze, waterfalls -----------------------------------
+  /**
+   * A steam vent at (x, z) (builder coordinates). Each `period` it blasts for `blast` seconds after
+   * shaking for `warn`. A floor vent (a low crusted mound you can walk onto) throws whoever stands in
+   * its column upward at `power`; a side vent (`dir`: its mouth is in a wall at (x, z), y + 0.9)
+   * shoves friends along `dir` and knocks them over. Loose props ride the steam too. Build before `finish`.
+   */
+  vent(id:string,x:number,z:number,o:VentOptions={}) {
+    const at=this.world(x,o.y??this.heightAt(x,z),z)
+    const radius=o.radius??.9
+    const dir=o.dir?new T.Vector3(o.dir.x,0,o.dir.z).normalize():undefined
+    if(!dir) {
+      const sides=new T.CylinderGeometry(radius*1.08,radius*1.75,.24,16,1,true).translate(0,.12,0)
+      const crust=new T.RingGeometry(radius*.78,radius*1.08,16,1).rotateX(-Math.PI/2).translate(0,.24,0)
+      const tone=(geo:T.BufferGeometry,r:number,g:number,b:number)=>{
+        const n=geo.attributes.position.count
+        const colors=new Float32Array(n*3)
+        for(let i=0;i<n;i++) colors.set([r,g,b],i*3)
+        geo.setAttribute('color',new T.Float32BufferAttribute(colors,3))
+        return geo
+      }
+      this.addRock(mergeGeometries([tone(sides,.56,.5,.45),tone(crust,1,.9,.58)]).translate(at.x,at.y,at.z))
+      this.physics.fixed(R.ColliderDesc.cylinder(.12,radius*1.4).setTranslation(at.x,at.y+.12,at.z))
+    }
+    const vent:Vent={id,at,period:o.period??4.5,blast:o.blast??1.2,warn:o.warn??.8,phase:o.phase??0,
+      power:o.power??13,radius,dir,reach:o.reach??3.2,state:'idle',root:this.root,index:0,first:0}
+    this.vents.push(vent)
+    return {id,at,phase:(t:number)=>ventPhase(t,vent.period,vent.blast,vent.warn,vent.phase)}
+  }
+  /** Is a point inside a vent's blast? */
+  private inJet(v:Vent,p:T.Vector3) {
+    const dx=p.x-v.at.x,dz=p.z-v.at.z,dy=p.y-v.at.y
+    if(!v.dir) return dx*dx+dz*dz<=v.radius*v.radius && dy>=-.3 && dy<=2.2
+    const along=dx*v.dir.x+dz*v.dir.z,across=Math.abs(dx*v.dir.z-dz*v.dir.x)
+    return along>=-.3 && along<=v.reach && across<=v.radius && dy>=-.4 && dy<=2.3
+  }
+  private blow(time:number,party:readonly Actor[]) {
+    const leader=party[0]
+    for(const v of this.vents) {
+      const state=ventPhase(time,v.period,v.blast,v.warn,v.phase)
+      if(state!==v.state) {
+        v.state=state
+        if(state==='blast' && leader && leader.p.distanceToSquared(v.at)<900) sound.sfxAt('steam',v.at)
+      }
+      if(state!=='blast') continue
+      for(const f of party as readonly Blown[]) {
+        if(f.doll || f.heldBy || f.hanging || !f.body || !this.inJet(v,f.p)) continue
+        const lv=f.body.linvel()
+        if(v.dir) {
+          const shove=this.v3.set(v.dir.x*7,3.2,v.dir.z*7)
+          f.body.setLinvel(shove,true)
+          f.flop?.(shove.clone())
+        } else if(lv.y<v.power*.7) {
+          f.body.setLinvel({x:lv.x*.6,y:v.power,z:lv.z*.6},true)
+          // Landing back on the vent after a missed ledge is a bump, not a flop.
+          f.immunity=Math.max(f.immunity??0,2.4)
+        }
+      }
+      for(const prop of this.loose) {
+        if(prop.held || !this.inJet(v,prop.p)) continue
+        const body=prop.motion.body,lv=body.linvel()
+        if(v.dir) body.setLinvel({x:v.dir.x*7,y:3,z:v.dir.z*7},true)
+        else if(lv.y<v.power*.6) body.setLinvel({x:lv.x,y:v.power*.85,z:lv.z},true)
+      }
+    }
+  }
+  /**
+   * A plank or slab (box of w × h × d centred at x, y, z, builder coordinates) that can give way:
+   * `fall()` shakes it, then drops its collider and tumbles it out of sight; `restore()` puts it
+   * back. With `step`, it falls that long after any friend first stands on it. All pieces of one
+   * material in one zone are a single draw call. Build before `finish`.
+   */
+  crumble(x:number,y:number,z:number,w:number,h:number,d:number,o:CrumbleOptions={}):Crumble {
+    const at=this.world(x,y,z)
+    const q=new T.Quaternion().setFromEuler(new T.Euler(-(o.pitch??0),o.yaw??0,0,'YXZ'))
+    const size=new T.Vector3(w,h,d)
+    const collider=this.physics.fixed(R.ColliderDesc.cuboid(w/2,h/2,d/2).setTranslation(at.x,at.y,at.z).setRotation(q))
+    const clock:CrumbleClock={stage:'solid',timer:0}
+    const a=this.random()*Math.PI*2
+    const slot:CrumbleSlot={index:0,root:this.root,material:o.material??this.wood,moved:false,
+      spin:new T.Vector3(Math.cos(a),0,Math.sin(a)),crumble:undefined!}
+    const crumble:Crumble={at,q,size,collider,clock,step:o.step,
+      fall(delay=.3) {
+        if(clock.stage!=='solid') return
+        clock.stage='shaking'
+        clock.timer=delay
+        slot.moved=true
+      },
+      restore() {
+        clock.stage='solid'
+        clock.timer=0
+        collider.setEnabled(true)
+        slot.moved=true
+      },
+      get fallen() {return clock.stage!=='solid'},
+    }
+    slot.crumble=crumble
+    this.slots.push(slot)
+    this.crumbles.push(crumble)
+    return crumble
+  }
+  /** Put every crumbled piece back (a chapter's `respawned` usually wants this). */
+  restoreCrumbles() {for(const c of this.crumbles) c.restore()}
+  /** Is a body standing on (or lying on) a crumbling piece? */
+  private onCrumble(c:Crumble,p:T.Vector3) {
+    const local=this.local.copy(p).sub(c.at).applyQuaternion(this.q4.copy(c.q).invert())
+    const lift=local.y-c.size.y/2
+    return Math.abs(local.x)<=c.size.x/2+.12 && Math.abs(local.z)<=c.size.z/2+.12 && lift>=-.15 && lift<=1.05
+  }
+  private crumbleStep(party:readonly Actor[]) {
+    const leader=party[0]
+    for(const s of this.slots) {
+      const c=s.crumble,stage=c.clock.stage
+      if(stage==='gone') continue
+      let touched=false
+      if(stage==='solid' && c.step!==undefined) for(const f of party) if(this.onCrumble(c,f.p)) {touched=true;break}
+      if(crumbleTick(c.clock,STEP,touched,c.step)) {
+        c.collider.setEnabled(false)
+        if(leader && leader.p.distanceToSquared(c.at)<1600) sound.sfxAt('crumble',c.at)
+      }
+      if(c.clock.stage!=='solid') s.moved=true
+    }
+  }
+  /**
+   * Leaves (or dust: `key`) drifting along a polyline of points (builder coordinates), looping,
+   * tumbling and shrinking away at both ends. One draw call. Hide it with `visible = false`.
+   */
+  breeze(points:[number,number,number][],o:BreezeOptions={}) {
+    const {count=36,speed=1.6,key='leaf',spread=.6,size=.26}=o
+    const list=points.map(([x,y,z])=>this.world(x,y,z))
+    const lengths=[0]
+    for(let i=1;i<list.length;i++) lengths.push(lengths[i-1]+list[i].distanceTo(list[i-1]))
+    const map=texture(key,(c,w,h)=>{
+      c.fillStyle='#86a845'
+      c.beginPath()
+      c.ellipse(w/2,h/2,w*.42,h*.22,-.6,0,Math.PI*2)
+      c.fill()
+    },128)
+    const mesh=new T.InstancedMesh(new T.PlaneGeometry(1,1),new T.MeshLambertMaterial({map,alphaTest:.45,side:T.DoubleSide}),count)
+    mesh.instanceMatrix.setUsage(T.DynamicDrawUsage)
+    mesh.frustumCulled=false
+    this.root.add(mesh)
+    this.breezes.push({mesh,points:list,lengths,total:lengths[lengths.length-1],speed,spread,size})
+    return {mesh,get visible() {return mesh.visible},set visible(on:boolean) {mesh.visible=on}}
+  }
+  private drawBreezes(t:number) {
+    const m=this.m4
+    for(const b of this.breezes) {
+      if(!b.mesh.visible || b.mesh.parent?.visible===false || b.total<=0) continue
+      const n=b.mesh.count
+      for(let i=0;i<n;i++) {
+        const seed=i*7.31,pace=.8+.4*Math.abs(Math.sin(seed*3.1))
+        const s=T.MathUtils.euclideanModulo(i/n*b.total+t*b.speed*pace,b.total)
+        let j=1
+        while(j<b.lengths.length-1 && b.lengths[j]<s) j++
+        const a=b.points[j-1],z=b.points[j],span=b.lengths[j]-b.lengths[j-1]
+        this.v3.lerpVectors(a,z,span>0?(s-b.lengths[j-1])/span:0)
+        this.v3.x+=Math.sin(t*1.3+seed)*b.spread
+        this.v3.y+=Math.sin(t*1.9+seed*1.7)*b.spread*.6
+        this.v3.z+=Math.cos(t*1.1+seed*2.3)*b.spread
+        this.q4.setFromEuler(this.e3.set(t*2.1+seed,t*1.7+seed*2,t*1.3+seed))
+        this.s3.setScalar(b.size*S(s,0,1.5)*S(b.total-s,0,1.5))
+        b.mesh.setMatrixAt(i,m.compose(this.v3,this.q4,this.s3))
+      }
+      b.mesh.instanceMatrix.needsUpdate=true
+    }
+  }
+  /**
+   * A sheet of falling water `width` wide from `top` down to `bottom` (world heights) at (x, z),
+   * facing +z turned by `yaw`, with foam at its foot and mist. The water scrolls in `render`.
+   */
+  waterfall(x:number,z:number,width:number,top:number,bottom:number,o:{yaw?:number}={}) {
+    const yaw=o.yaw??0,height=top-bottom
+    if(!this.fallsMaterial) {
+      const map=this.fallsMap=texture('',(c,w,h)=>{
+        c.fillStyle='#9fdff0'
+        c.fillRect(0,0,w,h)
+        for(let i=0;i<90;i++) {
+          c.fillStyle=i%3?'rgba(255,255,255,.55)':'rgba(40,120,150,.35)'
+          c.fillRect(Math.random()*w,Math.random()*h,2+Math.random()*4,20+Math.random()*70)
+        }
+      },128,256)
+      map.wrapS=map.wrapT=T.RepeatWrapping
+      this.fallsMaterial=new T.MeshBasicMaterial({map,transparent:true,opacity:.82,depthWrite:false,side:T.DoubleSide})
+    }
+    const geo=new T.PlaneGeometry(width,height)
+    const uv=geo.attributes.uv
+    for(let i=0;i<uv.count;i++) uv.setXY(i,uv.getX(i)*width/2.5,uv.getY(i)*height/5.6)
+    const sheet=new T.Mesh(geo,this.fallsMaterial)
+    sheet.position.copy(this.world(x,(top+bottom)/2,z))
+    sheet.rotation.y=yaw
+    const sin=Math.sin(yaw),cos=Math.cos(yaw)
+    const foam=new T.Mesh(new T.CircleGeometry(Math.max(1.2,width*.6),24).rotateX(-Math.PI/2),
+      new T.MeshBasicMaterial({color:0xf2fdff,transparent:true,opacity:.55,depthWrite:false}))
+    foam.position.copy(this.world(x+sin*.9,bottom+.06,z+cos*.9))
+    this.root.add(sheet,foam)
+    for(let i=0;i<3;i++) {
+      const across=(i-1)*width*.35
+      const mist=this.art.light(0x6f97a3,1.4+i*.3)
+      mist.position.copy(this.world(x+cos*across+sin*(1.2+i*.4),bottom+.5+i*.6,z-sin*across+cos*(1.2+i*.4)))
+      this.root.add(mist)
+    }
+    return {sheet,foam}
+  }
+  /** Called by `Game` after every respawn, once the party is placed: reset the attempt here. */
+  respawned() {}
+  /** Turn the vents and crumbling pieces into a few instanced meshes (from `finish`). */
+  private buildMachines() {
+    const box=new T.BoxGeometry(1,1,1)
+    const uv=box.attributes.uv
+    for(let i=0;i<uv.count;i++) uv.setXY(i,uv.getX(i)*.6,uv.getY(i)*.6)
+    const sets=new Map<T.Object3D,Map<T.Material,CrumbleSlot[]>>()
+    for(const s of this.slots) {
+      let byMaterial=sets.get(s.root)
+      if(!byMaterial) sets.set(s.root,byMaterial=new Map())
+      const list=byMaterial.get(s.material)??[]
+      list.push(s)
+      byMaterial.set(s.material,list)
+    }
+    for(const [root,byMaterial] of sets) for(const [material,list] of byMaterial) {
+      const mesh=new T.InstancedMesh(box,material,list.length)
+      mesh.instanceMatrix.setUsage(T.DynamicDrawUsage)
+      list.forEach((s,i)=>{
+        s.mesh=mesh
+        s.index=i
+        mesh.setMatrixAt(i,this.m4.compose(s.crumble.at,s.crumble.q,s.crumble.size))
+      })
+      root.add(mesh)
+    }
+    const byRoot=new Map<T.Object3D,Vent[]>()
+    for(const v of this.vents) {
+      const list=byRoot.get(v.root)??[]
+      list.push(v)
+      byRoot.set(v.root,list)
+    }
+    if(!byRoot.size) return
+    const smoke=texture('smoke',(c,w,h)=>{
+      const g=c.createRadialGradient(w/2,h/2,0,w/2,h/2,w/2)
+      g.addColorStop(0,'#f2eeeacc')
+      g.addColorStop(1,'#f2eeea00')
+      c.fillStyle=g
+      c.fillRect(0,0,w,h)
+    },256,230)
+    const steamMaterial=new T.MeshBasicMaterial({map:smoke,color:0xf6f1ea,transparent:true,depthWrite:false})
+    steamMaterial.onBeforeCompile=s=>{
+      s.vertexShader='attribute float fade;\nvarying float vFade;\n'+s.vertexShader.replace('#include <project_vertex>',`
+        vFade = fade;
+        vec4 mvPosition = modelViewMatrix * instanceMatrix[3];
+        mvPosition.xy += position.xy * instanceMatrix[0].x;
+        gl_Position = projectionMatrix * mvPosition;`)
+      s.fragmentShader='varying float vFade;\n'+s.fragmentShader.replace('#include <alphamap_fragment>',
+        'diffuseColor.a *= vFade;\n#include <alphamap_fragment>')
+    }
+    steamMaterial.customProgramCacheKey=()=>'steam'
+    const mouthMaterial=new T.MeshBasicMaterial({color:0xffffff,side:T.DoubleSide})
+    for(const [root,vents] of byRoot) {
+      let total=0
+      vents.forEach((v,i)=>{
+        v.index=i
+        v.first=total
+        total+=v.dir?12:16
+      })
+      const geo=new T.PlaneGeometry(1,1)
+      const fade=new T.InstancedBufferAttribute(new Float32Array(total),1)
+      fade.setUsage(T.DynamicDrawUsage)
+      geo.setAttribute('fade',fade)
+      const steam=new T.InstancedMesh(geo,steamMaterial,total)
+      steam.instanceMatrix.setUsage(T.DynamicDrawUsage)
+      steam.frustumCulled=false
+      const mouths=new T.InstancedMesh(new T.CircleGeometry(1,18),mouthMaterial,vents.length)
+      mouths.instanceMatrix.setUsage(T.DynamicDrawUsage)
+      for(let i=0;i<vents.length;i++) mouths.setColorAt(i,this.c3.setHex(0xff7a1e))
+      root.add(mouths,steam)
+      this.ventMeshes.set(root,{mouths,steam,fade,vents})
+    }
+  }
+  private drawVents(t:number) {
+    const m=this.m4
+    for(const set of this.ventMeshes.values()) {
+      if(set.steam.parent?.visible===false) continue
+      for(const v of set.vents) {
+        const c=T.MathUtils.euclideanModulo(t+v.phase,v.period)
+        const blasting=c<v.blast,warning=c>=v.period-v.warn
+        const tail=blasting?1:Math.max(0,1-(c-v.blast)/.7)
+        const full=v.dir?v.reach+1:6.5
+        const strength=blasting?.9:Math.max(warning?.5:.22,.9*tail)
+        const height=blasting?full*Math.min(1,c/.25):Math.max(warning?1.8:1.1,full*tail)
+        const rate=blasting||tail>0?1.7:warning?.8:.35
+        // The mouth: a glowing disc that shakes before a blast.
+        const mouth=this.spout.copy(v.at)
+        if(v.dir) {
+          mouth.y+=.9
+          this.q4.setFromUnitVectors(forward,v.dir)
+        } else {
+          mouth.y+=.25
+          this.q4.setFromAxisAngle(xAxis,-Math.PI/2)
+        }
+        if(warning) mouth.add(this.local.set(Math.sin(t*61)*.03,Math.sin(t*47)*.02,Math.cos(t*53)*.03))
+        this.s3.setScalar((v.dir?.7:.8)*v.radius*(blasting?1.12:1))
+        set.mouths.setMatrixAt(v.index,m.compose(mouth,this.q4,this.s3))
+        set.mouths.setColorAt(v.index,this.c3.setHex(blasting?0xfff0c4:warning?0xffb04a:0xff7a1e))
+        const n=v.dir?12:16
+        for(let j=0;j<n;j++) {
+          const seed=j*12.9898
+          const f=T.MathUtils.euclideanModulo(t*rate+j/n+Math.abs(Math.sin(seed))*.13,1)
+          const p=this.v3.copy(mouth)
+          const wobble=(.35+.25*f)*v.radius*f
+          if(v.dir) {
+            p.addScaledVector(v.dir,f*height)
+            p.x+=v.dir.z*Math.sin(seed+t*1.7)*wobble
+            p.z-=v.dir.x*Math.sin(seed+t*1.7)*wobble
+            p.y+=f*height*.18+Math.cos(seed*1.3+t*1.4)*wobble*.6
+          } else {
+            p.y+=f*height
+            p.x+=Math.sin(seed+t*1.7)*wobble
+            p.z+=Math.cos(seed*1.7+t*1.3)*wobble
+          }
+          const size=v.radius*(blasting||tail>0?.9+1.9*f:.35+.9*f)
+          set.steam.setMatrixAt(v.first+j,m.makeScale(size,size,size).setPosition(p))
+          set.fade.setX(v.first+j,strength*Math.sin(Math.PI*f))
+        }
+      }
+      set.mouths.instanceMatrix.needsUpdate=true
+      if(set.mouths.instanceColor) set.mouths.instanceColor.needsUpdate=true
+      set.steam.instanceMatrix.needsUpdate=true
+      set.fade.needsUpdate=true
+    }
+  }
+  private drawCrumbles() {
+    const m=this.m4
+    for(const s of this.slots) {
+      if(!s.moved || !s.mesh) continue
+      const c=s.crumble,{stage,timer}=c.clock
+      if(stage==='solid') {
+        m.compose(c.at,c.q,c.size)
+        s.moved=false
+      } else if(stage==='gone') {
+        m.makeScale(0,0,0)
+        s.moved=false
+      } else if(stage==='shaking') {
+        this.v3.set(Math.sin(timer*97)*.035,Math.sin(timer*71)*.02,Math.cos(timer*83)*.035).add(c.at)
+        m.compose(this.v3,c.q,c.size)
+      } else {
+        this.v3.copy(c.at).addScaledVector(s.spin,timer*.7)
+        this.v3.y-=.5*MOVE.gravity*timer*timer
+        this.local.set(-s.spin.z,0,s.spin.x)
+        this.q4.setFromAxisAngle(this.local,timer*2.6).multiply(c.q)
+        m.compose(this.v3,this.q4,c.size)
+      }
+      s.mesh.setMatrixAt(s.index,m)
+      s.mesh.instanceMatrix.needsUpdate=true
+    }
+  }
   /** Rocks rain down over a region (falling props stay grabbable afterwards). */
   debris(x:number,z:number,w:number,d:number,count:number,height=7) {
     for(let i=0;i<count;i++) {
@@ -989,9 +1439,10 @@ export class Kit {
     this.merged.clear()
     if(this.glows.length) for(let i=0;i<Math.min(4,this.glows.length);i++) {
       const light=new T.PointLight(0xffffff,0,10,1.6)
-      this.lamps.push(light)
+      this.shared.push(light)
       this.scene.add(light)
     }
+    this.buildMachines()
     this.scene.add(this.waves)
     this.physics.step()
   }
@@ -1009,14 +1460,18 @@ export class Kit {
         s.mesh.rotation.y=t*1.6
       } else if(s.kind==='examine') s.mesh.scale.setScalar(.55*(1+.25*Math.sin(t*3)))
     }
+    if(this.fallsMap) this.fallsMap.offset.y=t*1.6
+    this.drawCrumbles()
+    this.drawVents(t)
+    this.drawBreezes(t)
     this.art.tile('caustics').offset.set(t*.054,t*.1)
     this.waves.position.y=Math.sin(t*2)*.024
   }
   /** Give the shared lights to the glows nearest the player. */
   private light(player:T.Vector3) {
-    if(!this.lamps.length) return
+    if(!this.shared.length) return
     const near=this.glows.map(g=>({g,d:g.at.distanceToSquared(player)})).sort((a,b)=>a.d-b.d)
-    this.lamps.forEach((lamp,i)=>{
+    this.shared.forEach((lamp,i)=>{
       const g=near[i]?.g
       lamp.intensity=g?g.intensity:0
       if(!g) return
@@ -1050,6 +1505,8 @@ export class Kit {
       }
     }
     for(const sense of this.sensors) sense(party)
+    if(this.vents.length) this.blow(time,party)
+    if(this.slots.length) this.crumbleStep(party)
     for(const animate of this.animateLevers) animate()
     this.update(time,party)
     for(const gate of this.gates) gate.step(party)

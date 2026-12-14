@@ -24,6 +24,18 @@ function push(v:T.Vector3,flow:T.Vector3) {
   }
 }
 const zero=new T.Vector3()
+/**
+ * A headlamp's brightness this frame (0 … 1): its battery `power`, blinking off for a moment now
+ * and then when it is weak or the area makes lamps `flicker`. Full power without flicker is a steady 1.
+ */
+export function headlamp(power:number,flicker:number,t:number,id:number) {
+  if(power<=0) return 0
+  const full=Math.min(1,power)
+  const chance=Math.min(.6,(1-full)*.18+Math.max(0,flicker)*.3)
+  if(chance<=0) return full
+  const roll=Math.sin((Math.floor(t*7)+id*131)*12.9898)*43758.5453
+  return roll-Math.floor(roll)<chance?0:full*(.9+.1*Math.sin(t*23+id*2))
+}
 export class Character {
   readonly motion:Motion
   readonly rig:Rig
@@ -240,7 +252,9 @@ export class Character {
       this.motion.interpolate(this.rig.root,alpha)
       this.rig.root.rotation.y=this.yaw
     }
-    this.rig.lighting(this.lamp && (!this.dark||Math.sin(t*41+this.id)>.1))
+    const power=this.lamp && (!this.dark||Math.sin(t*41+this.id)>.1) ?
+      headlamp(this.area.lamps[this.id]??1,this.area.flicker,t,this.id) : 0
+    this.rig.lighting(power)
     this.shadow(this.doll?this.rig.parts[0].position:this.rig.root.position)
   }
 }

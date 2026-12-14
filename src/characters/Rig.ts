@@ -135,8 +135,12 @@ export class Rig {
     this.root.add(this.pose)
     scene.add(this.root)
   }
-  lighting(on: boolean) {
+  /** Headlamp brightness from 0 (off) to 1 (full). The light stays in the scene so shaders never change. */
+  lighting(power: number) {
+    const on=power>0
     this.glint.visible=this.lens.visible=this.beam.visible=on
-    this.lamp.intensity=on?12:0
+    this.lamp.intensity=12*power
+    ;(this.beam.material as T.MeshBasicMaterial).opacity=.15*power
+    this.glint.material.opacity=Math.min(1,.25+power)
   }
 }

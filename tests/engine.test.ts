@@ -3,7 +3,7 @@ import * as T from 'three'
 import R from '@dimforge/rapier3d-compat'
 import { Chapter5 } from '../src/chapters/ch5'
 import { Chapter6 } from '../src/chapters/ch6'
-import { Character } from '../src/characters/Character'
+import { Character, headlamp } from '../src/characters/Character'
 import { MOVE, STEP } from '../src/config'
 import { Intent } from '../src/controllers/InputSource'
 import { Game } from '../src/game/Game'
@@ -13,7 +13,7 @@ import { down, Group } from '../src/physics/World'
 import { release, take, toss } from '../src/social/Grab'
 import { Companion, stepCompanion } from '../src/world/Companion'
 import { hears } from '../src/world/Guard'
-import { captures, impact, Kit, onPlate } from '../src/world/Kit'
+import { captures, CRUMBLE_FALL, crumbleTick, impact, Kit, onPlate, ventPhase, type CrumbleClock } from '../src/world/Kit'
 import { CRANKS, presses, solved, turn } from '../src/world/Rings'
 import { Town } from '../src/world/Town'
 
@@ -561,5 +561,162 @@ describe('Chapter 6 crossings',()=>{
       tick()
     }
     expect(leader.p.distanceTo(area.boosts.find(b=>b.at.y>20)!.at)).toBeLessThan(1.2)
+  })
+})
+
+describe('Chapter 7 engine',()=>{
+  beforeAll(async()=>{await R.init()})
+  let kit:Kit
+  beforeEach(()=>{kit=new Kit()})
+  afterEach(()=>{vi.restoreAllMocks();kit.dispose()})
+  function run(friends:Character[],from=0) {
+    let time=from
+    return (frames=1)=>{
+      for(let j=0;j<frames;j++) {
+        time+=STEP
+        for(const c of friends) {
+          c.tick(time)
+          c.input.clearEdges()
+        }
+        kit.step(time,friends)
+        kit.physics.step()
+      }
+    }
+  }
+
+  it('cycles a vent through blast, idle and warn, shifted by its phase',()=>{
+    const at=(t:number,phase=0)=>ventPhase(t,4.5,1.2,.8,phase)
+    expect([at(0),at(1.19),at(1.2),at(3.69),at(3.71),at(4.49),at(4.5)])
+      .toEqual(['blast','blast','idle','idle','warn','warn','blast'])
+    expect(at(0,3.8)).toBe('warn')
+    expect(at(.7,3.8)).toBe('blast')
+    expect(at(-.5)).toBe('warn')
+  })
+
+  it('counts a stepped-on crumble down from the first touch and lets it go once',()=>{
+    const clock:CrumbleClock={stage:'solid',timer:0}
+    for(let i=0;i<60;i++) expect(crumbleTick(clock,STEP,true)).toBe(false)
+    expect(clock.stage).toBe('solid')
+    let fell=0
+    for(let i=1;i<=30;i++) if(crumbleTick(clock,STEP,i===1,.5)) {
+      fell++
+      expect(i).toBe(30)
+    }
+    expect(fell).toBe(1)
+    expect(clock.stage).toBe('falling')
+    for(let i=0;i<Math.ceil(CRUMBLE_FALL/STEP)+1;i++) expect(crumbleTick(clock,STEP,true,.5)).toBe(false)
+    expect(clock.stage).toBe('gone')
+  })
+
+  it('drops a stepped-on plank under a friend and restores it in place',()=>{
+    const plank=kit.crumble(0,2,0,1.6,.12,1.6,{step:.5})
+    kit.finish()
+    const friend=new Character(0,kit,new Intent(),new T.Vector3(0,2.06+MOVE.half+.02,0))
+    const tick=run([friend])
+    tick(20)
+    expect(plank.fallen).toBe(true)
+    expect(friend.p.y).toBeGreaterThan(2.5)
+    tick(40)
+    expect(kit.physics.ray(new T.Vector3(.5,3,.5),down,2,Group.world)).toBeNull()
+    expect(friend.p.y).toBeLessThan(1.5)
+    kit.restoreCrumbles()
+    expect(plank.fallen).toBe(false)
+    kit.render(1,1)
+    kit.physics.step()
+    expect(kit.physics.ray(new T.Vector3(.5,3,.5),down,2,Group.world)?.timeOfImpact).toBeCloseTo(.94,2)
+  })
+
+  it('tilts a crumble so positive pitch raises its +z end',()=>{
+    kit.crumble(0,0,0,1,.1,4,{pitch:.3})
+    kit.finish()
+    const high=kit.physics.ray(new T.Vector3(0,3,1.5),down,5,Group.world)!.timeOfImpact
+    const low=kit.physics.ray(new T.Vector3(0,3,-1.5),down,5,Group.world)!.timeOfImpact
+    expect(high).toBeLessThan(low-.8)
+  })
+
+  it('throws a friend standing on a floor vent upward without a flop on the way down',()=>{
+    kit.wall(0,-.5,0,12,1,12,false)
+    kit.vent('v',0,0,{y:0,period:6,blast:1,warn:.5,phase:5.9})
+    const crate=kit.prop('crate',.3,.3,1.4)
+    kit.finish()
+    const friend=new Character(0,kit,new Intent(),new T.Vector3(0,.24+MOVE.half+.02,0))
+    const tick=run([friend])
+    tick(5)
+    expect(friend.p.y).toBeLessThan(1.2)
+    tick(20)
+    expect(friend.v.y).toBeGreaterThan(5)
+    expect(friend.immunity).toBeGreaterThan(1)
+    expect(crate.p.y).toBeGreaterThan(1.6)
+    let top=0
+    for(let i=0;i<150;i++) {
+      tick()
+      top=Math.max(top,friend.p.y)
+      expect(friend.doll).toBeUndefined()
+    }
+    expect(top).toBeGreaterThan(4)
+    expect(friend.grounded).toBe(true)
+  })
+
+  it('knocks a friend over with a side vent during its blast only',()=>{
+    kit.wall(0,-.5,0,12,1,12,false)
+    kit.vent('side',0,0,{y:0,dir:{x:1,z:0},period:4,blast:1,warn:.5,phase:2})
+    kit.finish()
+    const friend=new Character(0,kit,new Intent(),new T.Vector3(1.2,MOVE.half+.02,0))
+    const tick=run([friend])
+    tick(30)
+    expect(friend.doll).toBeUndefined()
+    tick(95)
+    expect(friend.doll).toBeDefined()
+    tick(20)
+    expect(friend.p.x).toBeGreaterThan(2.5)
+  })
+
+  it('keeps a full headlamp steady and blinks a weak one now and then',()=>{
+    for(let i=0;i<600;i++) expect(headlamp(1,0,i/60,2)).toBe(1)
+    expect(headlamp(0,1,3,1)).toBe(0)
+    let off=0
+    for(let i=0;i<1200;i++) if(headlamp(.5,.4,i/60,1)===0) off++
+    expect(off).toBeGreaterThan(60)
+    expect(off).toBeLessThan(600)
+    const friend=new Character(1,kit,new Intent(),new T.Vector3(0,1,0))
+    friend.draw(1,0)
+    expect(friend.rig.lamp.intensity).toBe(12)
+    kit.lamps[1]=0
+    friend.draw(1,0)
+    expect(friend.rig.lamp.intensity).toBe(0)
+  })
+
+  it('calls the area respawn hook once the party is back at the checkpoint',async()=>{
+    const friend=new Character(0,kit,new Intent(),new T.Vector3(5,-30,5))
+    kit.checkpoint.set(1,2,3)
+    const seen:number[]=[]
+    kit.respawned=()=>{seen.push(friend.p.y)}
+    const reset=vi.fn()
+    const game=Object.assign(Object.create(Game.prototype),{area:kit,party:[friend],changing:false,
+      tmp:new T.Vector3(),hud:{fade:async()=>{}},camera:{reset}})
+    await game.respawn()
+    expect(seen).toEqual([2])
+    expect(reset).toHaveBeenCalledTimes(1)
+  })
+
+  it('draws drifting leaves along the path and a waterfall without new lights',()=>{
+    const leaves=kit.breeze([[0,1,0],[0,1,-10]],{count:8,spread:.5})
+    kit.waterfall(0,-12,4,6,0)
+    kit.vent('v',3,0,{y:0})
+    kit.finish()
+    kit.render(1,2.5)
+    const m=new T.Matrix4(),p=new T.Vector3()
+    for(let i=0;i<8;i++) {
+      leaves.mesh.getMatrixAt(i,m)
+      p.setFromMatrixPosition(m)
+      expect(Math.abs(p.x)).toBeLessThanOrEqual(.5)
+      expect(p.z).toBeGreaterThan(-10.6)
+      expect(p.z).toBeLessThan(.6)
+    }
+    leaves.visible=false
+    expect(leaves.mesh.visible).toBe(false)
+    let lights=0
+    kit.scene.traverse(o=>{if((o as T.Light).isLight) lights++})
+    expect(lights).toBe(0)
   })
 })

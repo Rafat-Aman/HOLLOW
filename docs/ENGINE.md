@@ -296,6 +296,46 @@ using the same local coordinates as the original level, then `remove()` when dry
 `presses(state)` returns the required pull counts in crank order. For example, `[3, 1, 1]`
 needs `[1, 2, 1]` pulls in any order.
 
+**Steam vents** (Chapter 7) — `vent(id, x, z, {y, period = 4.5, blast = 1.2, warn = .8, phase = 0,
+power = 13, radius = .9, dir, reach = 3.2})`. Each cycle starts with `blast` seconds of steam,
+idles, then shakes for the last `warn` seconds; `phase` is how far into its cycle the vent is at
+t = 0. The pure `ventPhase(t, period, blast, warn, phase)` returns `'idle' | 'warn' | 'blast'`.
+A floor vent is a low crusted mound (0.24 m, walkable) with a glowing mouth: during a blast,
+anyone within `radius` and up to 2.2 m above it gets vertical speed `power` (13 ≈ a 5 m rise)
+and 2.4 s of fall immunity, so dropping back onto the vent never flops. A side vent (`dir`, a
+horizontal direction; its mouth sits in a wall at (x, z), 0.9 m up) shoves friends inside
+`reach` × `radius` along `dir` at 7 m/s and knocks them over. Loose props ride the steam too.
+Ragdolls, carried friends and friends hanging from a ledge are left alone. Vents run in
+`Kit.step` after plates and sockets. The steam plays `sfx('steam')` at blast start within 30 m
+of the leader. All vents in one zone draw as three instanced meshes (mounds merge into the zone
+rock; mouths; billboard steam with per-puff fade).
+
+**Crumbling pieces** — `crumble(x, y, z, w, h, d, {yaw, pitch, material = wood, step})` is a box
+centred at (x, y, z); positive `pitch` raises its +z end (ramps, stair flights). `fall(delay = .3)`
+shakes it for `delay` seconds, then removes its collider (`sfx('crumble')`) and tumbles it out of
+sight over `CRUMBLE_FALL` (1.6 s). With `step`, the first friend standing on it starts that same
+shake for `step` seconds. `restore()` puts it back solid; `restoreCrumbles()` restores every
+piece and `crumbles` lists them. `fallen` is true from the first shake. The pure
+`crumbleTick(clock, dt, touched, step)` drives a piece (`'solid' → 'shaking' → 'falling' →
+'gone'`). Build pieces before `finish`: each material in each zone becomes one instanced mesh.
+
+**Respawns** — `Game` calls the area's `respawned()` after every respawn (falling below `killY`,
+a guard's catch, a script's `respawn`) once the party stands at the checkpoint, before the fade
+in. The default does nothing; override it to reset an attempt (restore crumbles, restart a chase).
+
+**Headlamps** — `Kit.lamps` holds each friend's battery (index = friend id, 0 = dead … 1 = full)
+and `Kit.flicker` (0 … 1) makes weak lamps blink more. `headlamp(power, flicker, t, id)` in
+`Character.ts` gives the brightness each frame; `Rig.lighting(power)` scales the spot light (12 at
+full), the beam and the glint, and hides the lens glow at 0. Full power without flicker is steady,
+as before. The headlamp emote and dark deterrents still switch the lamp off.
+
+**Breeze and waterfalls** — `breeze(points, {count = 36, speed = 1.6, key = 'leaf', spread = .6,
+size = .26})` drifts lit sprites along a polyline ([x, y, z] builder points), looping, tumbling
+and shrinking away at both ends, in one draw call; set `visible` on the returned handle to show or
+hide it. `waterfall(x, z, width, top, bottom, {yaw})` adds a scrolling sheet facing +z (turned by
+`yaw`), a foam disc at its foot and three mist halos; all waterfalls share one material.
+Chapter 2 keeps its own cascade.
+
 Boundaries come in three layers: natural barriers first (cliffs, dense trees, boulders,
 water), then **deterrents** that explain themselves (the cave mouth's "Group photo first!"),
 and invisible walls (`bounds`) as the final guarantee. Never rely on walls alone.

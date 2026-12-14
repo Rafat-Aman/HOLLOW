@@ -132,7 +132,7 @@ export class Chapter2 extends Kit {
     this.pool(0,-62,34,8,-.4,v(2.2,0,0),0x3fb8d0)
     // Downstream the river dives under the rock: guide swimmers to the far bank instead.
     this.deterrent('east-current',v(13,-1,-62),v(3,2,4),v(0,0,-2.6),[3,'Swim for the bank!'])
-    this.waterfall(-15,-62)
+    this.cascade(-15,-62)
     // A rope bridge someone built. It will not hold four friends.
     const joints=this.bridge(0,-57.4,-69.4,.08)
     this.effect('bridge-snap',()=>this.snap(joints,8,13))
@@ -174,7 +174,7 @@ export class Chapter2 extends Kit {
     })
   }
   /** A tall sheet of falling water with foam and mist. */
-  private waterfall(x:number,z:number) {
+  private cascade(x:number,z:number) {
     const streaks=this.stream=texture('',(c,w,h)=>{
       c.fillStyle='#9fdff0'
       c.fillRect(0,0,w,h)

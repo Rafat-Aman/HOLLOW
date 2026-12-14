@@ -17,7 +17,7 @@ vents that knock you over), dying headlamps, following drifting leaves at forks,
 an outdoor sunrise, a photo that ends the chapter.
 
 ## Progress (update as you go; the unattended runner reads it)
-- [ ] 1. Engine: steam vents, crumbling pieces, a respawn hook, per-friend headlamp power, the breeze, a reusable waterfall, the end card after Chapter 7, unit tests, ENGINE.md
+- [x] 1. Engine: steam vents, crumbling pieces, a respawn hook, per-friend headlamp power, the breeze, a reusable waterfall, the end card after Chapter 7, unit tests, ENGINE.md
 - [ ] 2. `src/chapters/ch7.ts`: height function, shells, zones, stages, mood; 7a the chimney and the collapse
 - [ ] 3. 7b the river and the waterfall; 7c the geothermal chambers and the breeze
 - [ ] 4. 7d the breeze passage, the crack and the mountainside at sunrise, the ending

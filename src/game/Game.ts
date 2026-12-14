@@ -163,6 +163,7 @@ export class Game {
     })
     this.trail=new Trail()
     this.trail.record(at)
+    this.area.respawned()
     this.camera.reset(Math.PI-this.area.spawnYaw)
     await this.hud.fade(false,450)
     this.changing=false
