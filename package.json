@@ -1,0 +1,37 @@
+{
+  "name": "hollow",
+  "version": "1.0.0",
+  "description": "HOLLOW: Beneath the Surface - Android co-op adventure",
+  "directories": {
+    "doc": "docs"
+  },
+  "scripts": {},
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Rafat-Aman/HOLLOW.git"
+  },
+  "bugs": {
+    "url": "https://github.com/Rafat-Aman/HOLLOW/issues"
+  },
+  "homepage": "https://github.com/Rafat-Aman/HOLLOW#readme",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@capacitor/android": "^8.7.1",
+    "@capacitor/app": "^8.1.2",
+    "@capacitor/core": "^8.7.1",
+    "@capacitor/haptics": "^8.0.2",
+    "@capacitor/screen-orientation": "^8.0.2",
+    "@capacitor/status-bar": "^8.0.4",
+    "@fontsource/cinzel": "^5.3.1",
+    "@fontsource/nunito": "^5.3.1",
+    "phaser": "^3.90.0"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^8.7.1",
+    "@types/node": "^22.20.8",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.2",
+    "vitest": "^5.1.2"
+  }
+}

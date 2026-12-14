@@ -1,0 +1,17 @@
+{
+  "name": "hollow-relay",
+  "version": "1.0.0",
+  "description": "",
+  "scripts": {},
+  "type": "module",
+  "private": true,
+  "dependencies": {
+    "ws": "^8.23.2"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.8",
+    "@types/ws": "^8.18.2",
+    "tsx": "^4.23.16",
+    "typescript": "^7.0.2"
+  }
+}

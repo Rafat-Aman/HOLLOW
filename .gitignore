@@ -44,3 +44,12 @@ Thumbs.db
 *.log
 *.tmp
 tmp/
+art/raw/
+android/app/build/
+android/.gradle/
+android/local.properties
+server/node_modules/
+*.apk
+coverage/
+
+CLAUDE.md
