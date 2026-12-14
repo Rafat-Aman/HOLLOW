@@ -3,7 +3,7 @@
 # Usage: scripts/commit_push.sh "commit message"
 set -euo pipefail
 
-REPO_URL="https://github.com/Rafat-Aman/HOLLOW.git"
+REPO_URL="git@github.com:Rafat-Aman/HOLLOW.git"
 BRANCH="main"
 
 cd "$(git rev-parse --show-toplevel)"
